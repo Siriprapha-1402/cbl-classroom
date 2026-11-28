@@ -168,4 +168,77 @@ router.get('/class-results', (req, res) => {
   });
 });
 
+// ─── 5. PUT /api/quizzes/override ───────────────────────────────────────────
+// สำหรับครู: แก้ไขคะแนน Pre-test หรือ Post-test ของนักเรียนได้โดยตรง
+router.put('/override', (req, res) => {
+  if (req.user.role !== 'teacher') {
+    return res.status(403).json({ error: 'เฉพาะครูเท่านั้นที่แก้ไขคะแนนได้' });
+  }
+
+  const { studentId, quizType, score } = req.body;
+
+  if (!studentId || !['pre', 'post'].includes(quizType)) {
+    return res.status(400).json({ error: 'ข้อมูลไม่ครบ: ต้องระบุ studentId และ quizType (pre/post)' });
+  }
+
+  const total = POWERPOINT_QUIZ_QUESTIONS.length; // 10
+  const scoreNum = Number(score);
+
+  if (isNaN(scoreNum) || scoreNum < 0 || scoreNum > total) {
+    return res.status(400).json({ error: `คะแนนต้องอยู่ระหว่าง 0-${total}` });
+  }
+
+  // ตรวจว่านักเรียนคนนี้มีอยู่จริง
+  const student = db.prepare(`SELECT id, name FROM users WHERE id = ? AND role = 'student'`).get(studentId);
+  if (!student) {
+    return res.status(404).json({ error: 'ไม่พบข้อมูลนักเรียน' });
+  }
+
+  // Upsert คะแนน (สร้างใหม่หรืออัปเดตที่มีอยู่)
+  db.prepare(`
+    INSERT INTO quiz_submissions (student_id, quiz_type, score, total_score, answers_json, submitted_at)
+    VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+    ON CONFLICT(student_id, quiz_type) DO UPDATE SET
+      score = excluded.score,
+      total_score = excluded.total_score,
+      submitted_at = CURRENT_TIMESTAMP
+  `).run(studentId, quizType, scoreNum, total, JSON.stringify({}));
+
+  res.json({
+    success: true,
+    message: `แก้ไขคะแนน${quizType === 'pre' ? 'ก่อนเรียน' : 'หลังเรียน'}ของ ${student.name} เป็น ${scoreNum}/${total} เรียบร้อยแล้ว`,
+    studentId,
+    quizType,
+    score: scoreNum,
+    total_score: total
+  });
+});
+
+// ─── 6. DELETE /api/quizzes/override ────────────────────────────────────────
+// สำหรับครู: ลบผลการทดสอบของนักเรียน (เพื่อให้ทำใหม่ได้)
+router.delete('/override', (req, res) => {
+  if (req.user.role !== 'teacher') {
+    return res.status(403).json({ error: 'เฉพาะครูเท่านั้นที่ลบคะแนนได้' });
+  }
+
+  const { studentId, quizType } = req.body;
+
+  if (!studentId || !['pre', 'post'].includes(quizType)) {
+    return res.status(400).json({ error: 'ข้อมูลไม่ครบ: ต้องระบุ studentId และ quizType (pre/post)' });
+  }
+
+  const result = db.prepare(`
+    DELETE FROM quiz_submissions WHERE student_id = ? AND quiz_type = ?
+  `).run(studentId, quizType);
+
+  if (result.changes === 0) {
+    return res.status(404).json({ error: 'ไม่พบข้อมูลที่จะลบ' });
+  }
+
+  res.json({
+    success: true,
+    message: `ลบคะแนน${quizType === 'pre' ? 'ก่อนเรียน' : 'หลังเรียน'}เรียบร้อยแล้ว นักเรียนสามารถทำแบบทดสอบใหม่ได้`
+  });
+});
+
 export default router;
