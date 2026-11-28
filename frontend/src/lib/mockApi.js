@@ -2125,6 +2125,92 @@ export async function handleMockRequest(config) {
     };
   }
 
+  if (url === '/quizzes/override' && method === 'put') {
+    const user = getCurrentUser(store, config);
+    if (user?.role !== 'teacher') {
+      const err = new Error('เฉพาะครูเท่านั้นที่แก้ไขคะแนนได้');
+      err.response = { status: 403, data: { error: err.message } };
+      throw err;
+    }
+    const { studentId, quizType, score } = body;
+    if (!studentId || !['pre', 'post'].includes(quizType)) {
+      const err = new Error('ข้อมูลไม่ครบ: ต้องระบุ studentId และ quizType (pre/post)');
+      err.response = { status: 400, data: { error: err.message } };
+      throw err;
+    }
+    const total = POWERPOINT_QUIZ_QUESTIONS.length;
+    const scoreNum = Number(score);
+    if (isNaN(scoreNum) || scoreNum < 0 || scoreNum > total) {
+      const err = new Error(`คะแนนต้องอยู่ระหว่าง 0-${total}`);
+      err.response = { status: 400, data: { error: err.message } };
+      throw err;
+    }
+    const student = (store.users || []).find(u => u.id === Number(studentId) && u.role === 'student');
+    if (!student) {
+      const err = new Error('ไม่พบข้อมูลนักเรียน');
+      err.response = { status: 404, data: { error: err.message } };
+      throw err;
+    }
+    store.quiz_submissions = store.quiz_submissions || [];
+    store.quiz_submissions = store.quiz_submissions.filter(
+      q => !(q.student_id === student.id && q.quiz_type === quizType)
+    );
+    store.quiz_submissions.push({
+      id: Date.now(),
+      student_id: student.id,
+      quiz_type: quizType,
+      score: scoreNum,
+      total_score: total,
+      answers: {},
+      submitted_at: new Date().toISOString()
+    });
+    saveStore(store);
+    return {
+      status: 200,
+      data: {
+        success: true,
+        message: `แก้ไขคะแนน${quizType === 'pre' ? 'ก่อนเรียน' : 'หลังเรียน'}ของ ${student.name} เป็น ${scoreNum}/${total} เรียบร้อยแล้ว`,
+        studentId: student.id,
+        quizType,
+        score: scoreNum,
+        total_score: total
+      }
+    };
+  }
+
+  if (url === '/quizzes/override' && method === 'delete') {
+    const user = getCurrentUser(store, config);
+    if (user?.role !== 'teacher') {
+      const err = new Error('เฉพาะครูเท่านั้นที่ลบคะแนนได้');
+      err.response = { status: 403, data: { error: err.message } };
+      throw err;
+    }
+    const { studentId, quizType } = body;
+    if (!studentId || !['pre', 'post'].includes(quizType)) {
+      const err = new Error('ข้อมูลไม่ครบ: ต้องระบุ studentId และ quizType (pre/post)');
+      err.response = { status: 400, data: { error: err.message } };
+      throw err;
+    }
+    store.quiz_submissions = store.quiz_submissions || [];
+    const beforeLen = store.quiz_submissions.length;
+    store.quiz_submissions = store.quiz_submissions.filter(
+      q => !(q.student_id === Number(studentId) && q.quiz_type === quizType)
+    );
+    if (store.quiz_submissions.length === beforeLen) {
+      const err = new Error('ไม่พบข้อมูลที่จะลบ');
+      err.response = { status: 404, data: { error: err.message } };
+      throw err;
+    }
+    saveStore(store);
+    return {
+      status: 200,
+      data: {
+        success: true,
+        message: `ลบคะแนน${quizType === 'pre' ? 'ก่อนเรียน' : 'หลังเรียน'}เรียบร้อยแล้ว นักเรียนสามารถทำแบบทดสอบใหม่ได้`
+      }
+    };
+  }
+
   // Fallback for any other endpoint
   return { status: 200, data: { ok: true, fallback: true } };
 }

@@ -32,13 +32,13 @@ export default function TeacherAssessments() {
   const [loading, setLoading] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState('');
 
-  // â”€â”€â”€ Behavior State â”€â”€â”€
+  // ─── Behavior State ───
   const [behaviorStudents, setBehaviorStudents] = useState([]);
   const [behaviorSummary, setBehaviorSummary] = useState({ total: 38, onTimeCount: 0, lateCount: 0, missingCount: 0 });
   const [savingBehavior, setSavingBehavior] = useState(false);
   const [syncingBehavior, setSyncingBehavior] = useState(false);
 
-  // â”€â”€â”€ Skills State â”€â”€â”€
+  // ─── Skills State ───
   const [rubricStructure, setRubricStructure] = useState(null);
   const [skillMode, setSkillMode] = useState('form'); // 'form' | 'table'
   const [assessmentType, setAssessmentType] = useState('post'); // 'pre' | 'post' | 'challenge'
@@ -50,12 +50,12 @@ export default function TeacherAssessments() {
   const [savingSkill, setSavingSkill] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
-  // â”€â”€â”€ Quiz State (Pre-test & Post-test) â”€â”€â”€
+  // ─── Quiz State (Pre-test & Post-test) ───
   const [quizClassSummary, setQuizClassSummary] = useState(null);
   const [loadingQuiz, setLoadingQuiz] = useState(false);
 
-  // â”€â”€â”€ Quiz Edit Modal State â”€â”€â”€
-  const [editingQuiz, setEditingQuiz] = useState(null); // { studentId, name, quizType, currentScore }
+  // ─── Quiz Edit Modal State ───
+  const [editingQuiz, setEditingQuiz] = useState(null);
   const [editScore, setEditScore] = useState('');
   const [savingQuizEdit, setSavingQuizEdit] = useState(false);
 
@@ -71,10 +71,9 @@ export default function TeacherAssessments() {
     }
   };
 
-  // â”€â”€â”€ Quiz Edit Handlers â”€â”€â”€
   const handleOpenEditQuiz = (student, quizType) => {
     setEditingQuiz({ studentId: student.id, name: student.name, quizType, currentScore: quizType === 'pre' ? student.preScore : student.postScore });
-    setEditScore(quizType === 'pre' ? (student.preScore ?? '') : (student.postScore ?? ''));
+    setEditScore(quizType === 'pre' ? (student.preScore !== null ? String(student.preScore) : '') : (student.postScore !== null ? String(student.postScore) : ''));
   };
 
   const handleSaveQuizEdit = async () => {
@@ -86,26 +85,26 @@ export default function TeacherAssessments() {
         quizType: editingQuiz.quizType,
         score: Number(editScore)
       });
-      setSaveSuccess(`à¹à¸à¹‰à¹„à¸‚à¸„à¸°à¹à¸™à¸™${editingQuiz.quizType === 'pre' ? 'à¸à¹ˆà¸­à¸™à¹€à¸£à¸µà¸¢à¸™' : 'à¸«à¸¥à¸±à¸‡à¹€à¸£à¸µà¸¢à¸™'}à¸‚à¸­à¸‡ ${editingQuiz.name} à¹€à¸›à¹‡à¸™ ${editScore}/10 à¹€à¸£à¸µà¸¢à¸šà¸£à¹‰à¸­à¸¢à¹à¸¥à¹‰à¸§`);
+      setSaveSuccess('แก้ไขคะแนน' + (editingQuiz.quizType === 'pre' ? 'ก่อนเรียน' : 'หลังเรียน') + 'ของ ' + editingQuiz.name + ' เป็น ' + editScore + '/10 เรียบร้อยแล้ว');
       setTimeout(() => setSaveSuccess(''), 4000);
       setEditingQuiz(null);
       loadQuizClassResults();
     } catch (err) {
-      alert(err.response?.data?.error || 'à¹€à¸à¸´à¸”à¸‚à¹‰à¸­à¸œà¸´à¸”à¸žà¸¥à¸²à¸”');
+      alert(err.response?.data?.error || 'เกิดข้อผิดพลาด');
     } finally {
       setSavingQuizEdit(false);
     }
   };
 
   const handleDeleteQuizScore = async (studentId, studentName, quizType) => {
-    if (!confirm(`à¸•à¹‰à¸­à¸‡à¸à¸²à¸£à¸¥à¸šà¸„à¸°à¹à¸™à¸™${quizType === 'pre' ? 'à¸à¹ˆà¸­à¸™à¹€à¸£à¸µà¸¢à¸™' : 'à¸«à¸¥à¸±à¸‡à¹€à¸£à¸µà¸¢à¸™'}à¸‚à¸­à¸‡ "${studentName}" à¹ƒà¸Šà¹ˆà¸«à¸£à¸·à¸­à¹„à¸¡à¹ˆ?\n(à¸™à¸±à¸à¹€à¸£à¸µà¸¢à¸™à¸ˆà¸°à¸ªà¸²à¸¡à¸²à¸£à¸–à¸—à¸³à¹à¸šà¸šà¸—à¸”à¸ªà¸­à¸šà¹ƒà¸«à¸¡à¹ˆà¹„à¸”à¹‰)`)) return;
+    if (!confirm('ต้องการลบคะแนน' + (quizType === 'pre' ? 'ก่อนเรียน' : 'หลังเรียน') + 'ของ ' + studentName + ' ใช่หรือไม่?')) return;
     try {
       await api.delete('/quizzes/override', { data: { studentId, quizType } });
-      setSaveSuccess(`à¸¥à¸šà¸„à¸°à¹à¸™à¸™${quizType === 'pre' ? 'à¸à¹ˆà¸­à¸™à¹€à¸£à¸µà¸¢à¸™' : 'à¸«à¸¥à¸±à¸‡à¹€à¸£à¸µà¸¢à¸™'}à¸‚à¸­à¸‡ ${studentName} à¹€à¸£à¸µà¸¢à¸šà¸£à¹‰à¸­à¸¢à¹à¸¥à¹‰à¸§`);
+      setSaveSuccess('ลบคะแนน' + (quizType === 'pre' ? 'ก่อนเรียน' : 'หลังเรียน') + 'ของ ' + studentName + ' เรียบร้อยแล้ว');
       setTimeout(() => setSaveSuccess(''), 3000);
       loadQuizClassResults();
     } catch (err) {
-      alert(err.response?.data?.error || 'à¹€à¸à¸´à¸”à¸‚à¹‰à¸­à¸œà¸´à¸”à¸žà¸¥à¸²à¸”');
+      alert(err.response?.data?.error || 'เกิดข้อผิดพลาด');
     }
   };
 
@@ -115,7 +114,7 @@ export default function TeacherAssessments() {
     }
   }, [activeTab]);
 
-  // à¹‚à¸«à¸¥à¸”à¸£à¸²à¸¢à¸à¸²à¸£ Challenges
+  // โหลดรายการ Challenges
   useEffect(() => {
     api.get('/challenges')
       .then(res => {
@@ -132,7 +131,7 @@ export default function TeacherAssessments() {
       .catch(err => console.error('Error fetching rubric structure:', err));
   }, []);
 
-  // â”€â”€â”€ Load Behavior Data â”€â”€â”€
+  // ─── Load Behavior Data ───
   const loadBehaviorData = async (cid) => {
     setLoading(true);
     try {
@@ -153,17 +152,17 @@ export default function TeacherAssessments() {
     }
   }, [activeTab, selectedChallengeId]);
 
-  // â”€â”€â”€ Load Skills Data â”€â”€â”€
+  // ─── Load Skills Data ───
   const loadSkillsData = async () => {
     setLoading(true);
     try {
       const cid = assessmentType === 'challenge' && selectedChallengeId ? `&challengeId=${selectedChallengeId}` : '';
-      const roundTitle = assessmentType === 'pre' ? 'à¸›à¸£à¸°à¹€à¸¡à¸´à¸™à¸à¹ˆà¸­à¸™à¸ˆà¸±à¸”à¸à¸²à¸£à¹€à¸£à¸µà¸¢à¸™à¸£à¸¹à¹‰' : (assessmentType === 'post' ? 'à¸›à¸£à¸°à¹€à¸¡à¸´à¸™à¸«à¸¥à¸±à¸‡à¸ˆà¸±à¸”à¸à¸²à¸£à¹€à¸£à¸µà¸¢à¸™à¸£à¸¹à¹‰' : 'à¸à¸´à¸ˆà¸à¸£à¸£à¸¡ Challenge');
+      const roundTitle = assessmentType === 'pre' ? 'ประเมินก่อนจัดการเรียนรู้' : (assessmentType === 'post' ? 'ประเมินหลังจัดการเรียนรู้' : 'กิจกรรม Challenge');
       const res = await api.get(`/assessments/skills?assessmentType=${assessmentType}${cid}&roundTitle=${encodeURIComponent(roundTitle)}`);
       setSkillsStudents(res.data.students || []);
       setSkillsSummary(res.data.summary || null);
 
-      // à¹‚à¸«à¸¥à¸”à¸„à¸°à¹à¸™à¸™à¸‚à¸­à¸‡à¸™à¸±à¸à¹€à¸£à¸µà¸¢à¸™à¸—à¸µà¹ˆà¹€à¸¥à¸·à¸­à¸à¸­à¸¢à¸¹à¹ˆ
+      // โหลดคะแนนของนักเรียนที่เลือกอยู่
       if (res.data.students && res.data.students.length > 0) {
         const curStu = res.data.students[selectedStudentIndex] || res.data.students[0];
         setCurrentScores(curStu.scores || {});
@@ -182,7 +181,7 @@ export default function TeacherAssessments() {
     }
   }, [activeTab, assessmentType, selectedChallengeId]);
 
-  // à¹€à¸¡à¸·à¹ˆà¸­à¹€à¸›à¸¥à¸µà¹ˆà¸¢à¸™à¸™à¸±à¸à¹€à¸£à¸µà¸¢à¸™à¹ƒà¸™à¹‚à¸«à¸¡à¸” Form
+  // เมื่อเปลี่ยนนักเรียนในโหมด Form
   useEffect(() => {
     if (skillsStudents.length > 0 && skillsStudents[selectedStudentIndex]) {
       const stu = skillsStudents[selectedStudentIndex];
@@ -191,11 +190,11 @@ export default function TeacherAssessments() {
     }
   }, [selectedStudentIndex, skillsStudents]);
 
-  // â”€â”€â”€ Behavior Handlers â”€â”€â”€
+  // ─── Behavior Handlers ───
   const handleStatusChange = (studentId, targetStatus) => {
     const updated = behaviorStudents.map(s => {
       if (s.studentId === studentId) {
-        // à¸„à¸¥à¸´à¸à¸‹à¹‰à¸³à¸—à¸µà¹ˆà¹€à¸”à¸´à¸¡ à¹ƒà¸«à¹‰à¸¢à¸à¹€à¸¥à¸´à¸à¸à¸²à¸£à¹€à¸¥à¸·à¸­à¸ (à¸¥à¹‰à¸²à¸‡à¸„à¹ˆà¸²à¹€à¸›à¹‡à¸™ null)
+        // คลิกซ้ำที่เดิม ให้ยกเลิกการเลือก (ล้างค่าเป็น null)
         const nextStatus = s.status === targetStatus ? null : targetStatus;
         return { ...s, status: nextStatus };
       }
@@ -222,7 +221,7 @@ export default function TeacherAssessments() {
   };
 
   const handleClearAllBehavior = async () => {
-    if (!confirm('à¸•à¹‰à¸­à¸‡à¸à¸²à¸£à¸¥à¹‰à¸²à¸‡à¸„à¹ˆà¸²à¸à¸²à¸£à¸›à¸£à¸°à¹€à¸¡à¸´à¸™à¸žà¸¤à¸•à¸´à¸à¸£à¸£à¸¡à¸à¸²à¸£à¸ªà¹ˆà¸‡à¸‡à¸²à¸™à¸—à¸±à¹‰à¸‡à¸«à¸¡à¸”à¸«à¸£à¸·à¸­à¹„à¸¡à¹ˆ?')) return;
+    if (!confirm('ต้องการล้างค่าการประเมินพฤติกรรมการส่งงานทั้งหมดหรือไม่?')) return;
     const updated = behaviorStudents.map(s => ({ ...s, status: null }));
     setBehaviorStudents(updated);
     setBehaviorSummary({
@@ -234,9 +233,9 @@ export default function TeacherAssessments() {
     try {
       await api.post('/assessments/behavior/clear', {
         challengeId: selectedChallengeId || null,
-        sessionName: selectedChallengeId ? undefined : 'à¸à¸´à¸ˆà¸à¸£à¸£à¸¡à¸—à¸±à¹ˆà¸§à¹„à¸›'
+        sessionName: selectedChallengeId ? undefined : 'กิจกรรมทั่วไป'
       });
-      setSaveSuccess('à¸¥à¹‰à¸²à¸‡à¸„à¹ˆà¸²à¸à¸²à¸£à¸›à¸£à¸°à¹€à¸¡à¸´à¸™à¸žà¸¤à¸•à¸´à¸à¸£à¸£à¸¡à¹€à¸£à¸µà¸¢à¸šà¸£à¹‰à¸­à¸¢à¹à¸¥à¹‰à¸§');
+      setSaveSuccess('ล้างค่าการประเมินพฤติกรรมเรียบร้อยแล้ว');
       setTimeout(() => setSaveSuccess(''), 3000);
     } catch (err) {
       console.error(err);
@@ -259,18 +258,18 @@ export default function TeacherAssessments() {
     try {
       await api.post('/assessments/behavior/batch', {
         challengeId: selectedChallengeId || null,
-        sessionName: selectedChallengeId ? undefined : 'à¸à¸´à¸ˆà¸à¸£à¸£à¸¡à¸—à¸±à¹ˆà¸§à¹„à¸›',
+        sessionName: selectedChallengeId ? undefined : 'กิจกรรมทั่วไป',
         assessments: behaviorStudents.map(s => ({
           studentId: s.studentId,
           status: s.status,
           note: s.note
         }))
       });
-      setSaveSuccess('à¸šà¸±à¸™à¸—à¸¶à¸à¹à¸šà¸šà¸šà¸±à¸™à¸—à¸¶à¸à¸žà¸¤à¸•à¸´à¸à¸£à¸£à¸¡à¸à¸²à¸£à¸ªà¹ˆà¸‡à¸‡à¸²à¸™à¹€à¸£à¸µà¸¢à¸šà¸£à¹‰à¸­à¸¢à¹à¸¥à¹‰à¸§');
+      setSaveSuccess('บันทึกแบบบันทึกพฤติกรรมการส่งงานเรียบร้อยแล้ว');
       setTimeout(() => setSaveSuccess(''), 3000);
       loadBehaviorData(selectedChallengeId);
     } catch (err) {
-      alert(err.response?.data?.error || 'à¹€à¸à¸´à¸”à¸‚à¹‰à¸­à¸œà¸´à¸”à¸žà¸¥à¸²à¸”à¹ƒà¸™à¸à¸²à¸£à¸šà¸±à¸™à¸—à¸¶à¸');
+      alert(err.response?.data?.error || 'เกิดข้อผิดพลาดในการบันทึก');
     } finally {
       setSavingBehavior(false);
     }
@@ -278,26 +277,26 @@ export default function TeacherAssessments() {
 
   const handleAutoSyncBehavior = async () => {
     if (!selectedChallengeId) {
-      alert('à¸à¸£à¸¸à¸“à¸²à¹€à¸¥à¸·à¸­à¸ Challenge à¸à¹ˆà¸­à¸™à¸—à¸³à¸à¸²à¸£à¸‹à¸´à¸‡à¸„à¹Œà¸‚à¹‰à¸­à¸¡à¸¹à¸¥à¸ªà¹ˆà¸‡à¸‡à¸²à¸™');
+      alert('กรุณาเลือก Challenge ก่อนทำการซิงค์ข้อมูลส่งงาน');
       return;
     }
-    if (!confirm('à¸•à¹‰à¸­à¸‡à¸à¸²à¸£à¸”à¸¶à¸‡à¸ªà¸–à¸²à¸™à¸°à¸à¸²à¸£à¸ªà¹ˆà¸‡à¸‡à¸²à¸™à¸ˆà¸£à¸´à¸‡à¸ˆà¸²à¸à¸£à¸°à¸šà¸šà¸¡à¸²à¸šà¸±à¸™à¸—à¸¶à¸à¸­à¸±à¸•à¹‚à¸™à¸¡à¸±à¸•à¸´à¸«à¸£à¸·à¸­à¹„à¸¡à¹ˆ? (à¸ªà¸–à¸²à¸™à¸°à¹€à¸”à¸´à¸¡à¸ˆà¸°à¸–à¸¹à¸à¸­à¸±à¸›à¹€à¸”à¸•à¸•à¸²à¸¡à¸›à¸£à¸°à¸§à¸±à¸•à¸´à¸à¸²à¸£à¸ªà¹ˆà¸‡à¸‡à¸²à¸™)')) {
+    if (!confirm('ต้องการดึงสถานะการส่งงานจริงจากระบบมาบันทึกอัตโนมัติหรือไม่? (สถานะเดิมจะถูกอัปเดตตามประวัติการส่งงาน)')) {
       return;
     }
     setSyncingBehavior(true);
     try {
       const res = await api.post('/assessments/behavior/auto-sync', { challengeId: selectedChallengeId });
-      setSaveSuccess(`à¸”à¸¶à¸‡à¸‚à¹‰à¸­à¸¡à¸¹à¸¥à¸ªà¹ˆà¸‡à¸‡à¸²à¸™à¸ˆà¸²à¸à¸£à¸°à¸šà¸šà¸ªà¸³à¹€à¸£à¹‡à¸ˆ (${res.data.syncedCount} à¸„à¸™)`);
+      setSaveSuccess(`ดึงข้อมูลส่งงานจากระบบสำเร็จ (${res.data.syncedCount} คน)`);
       setTimeout(() => setSaveSuccess(''), 4000);
       loadBehaviorData(selectedChallengeId);
     } catch (err) {
-      alert(err.response?.data?.error || 'à¹€à¸à¸´à¸”à¸‚à¹‰à¸­à¸œà¸´à¸”à¸žà¸¥à¸²à¸”à¹ƒà¸™à¸à¸²à¸£à¸”à¸¶à¸‡à¸‚à¹‰à¸­à¸¡à¸¹à¸¥à¸ªà¹ˆà¸‡à¸‡à¸²à¸™');
+      alert(err.response?.data?.error || 'เกิดข้อผิดพลาดในการดึงข้อมูลส่งงาน');
     } finally {
       setSyncingBehavior(false);
     }
   };
 
-  // â”€â”€â”€ Skills Handlers â”€â”€â”€
+  // ─── Skills Handlers ───
   const handleScoreChange = (itemId, scoreVal) => {
     setCurrentScores(prev => ({
       ...prev,
@@ -317,7 +316,7 @@ export default function TeacherAssessments() {
   };
 
   const calculateCurrentTotal = () => {
-    if (!rubricStructure) return { total: 0, percent: 0, quality: 'à¸¢à¸±à¸‡à¹„à¸¡à¹ˆà¸›à¸£à¸°à¹€à¸¡à¸´à¸™' };
+    if (!rubricStructure) return { total: 0, percent: 0, quality: 'ยังไม่ประเมิน' };
     let sum = 0;
     let count = 0;
     rubricStructure.categories.forEach(cat => {
@@ -328,11 +327,11 @@ export default function TeacherAssessments() {
     });
     const max = count * 5; // 105
     const percent = Number(((sum / max) * 100).toFixed(2));
-    let quality = 'à¸›à¸£à¸±à¸šà¸›à¸£à¸¸à¸‡';
-    if (percent >= 80) quality = 'à¸”à¸µà¹€à¸¢à¸µà¹ˆà¸¢à¸¡';
-    else if (percent >= 70) quality = 'à¸”à¸µà¸¡à¸²à¸';
-    else if (percent >= 60) quality = 'à¸›à¸²à¸™à¸à¸¥à¸²à¸‡';
-    else if (percent >= 50) quality = 'à¸žà¸­à¹ƒà¸Šà¹‰';
+    let quality = 'ปรับปรุง';
+    if (percent >= 80) quality = 'ดีเยี่ยม';
+    else if (percent >= 70) quality = 'ดีมาก';
+    else if (percent >= 60) quality = 'ปานกลาง';
+    else if (percent >= 50) quality = 'พอใช้';
     return { total: sum, percent, quality, max };
   };
 
@@ -341,7 +340,7 @@ export default function TeacherAssessments() {
     if (!currentStudent) return;
     setSavingSkill(true);
     try {
-      const roundTitle = assessmentType === 'pre' ? 'à¸›à¸£à¸°à¹€à¸¡à¸´à¸™à¸à¹ˆà¸­à¸™à¸ˆà¸±à¸”à¸à¸²à¸£à¹€à¸£à¸µà¸¢à¸™à¸£à¸¹à¹‰' : (assessmentType === 'post' ? 'à¸›à¸£à¸°à¹€à¸¡à¸´à¸™à¸«à¸¥à¸±à¸‡à¸ˆà¸±à¸”à¸à¸²à¸£à¹€à¸£à¸µà¸¢à¸™à¸£à¸¹à¹‰' : 'à¸à¸´à¸ˆà¸à¸£à¸£à¸¡ Challenge');
+      const roundTitle = assessmentType === 'pre' ? 'ประเมินก่อนจัดการเรียนรู้' : (assessmentType === 'post' ? 'ประเมินหลังจัดการเรียนรู้' : 'กิจกรรม Challenge');
       await api.post('/assessments/skills', {
         studentId: currentStudent.studentId,
         challengeId: assessmentType === 'challenge' ? selectedChallengeId : null,
@@ -349,12 +348,12 @@ export default function TeacherAssessments() {
         roundTitle,
         scores: currentScores,
         comments: currentComments,
-        evaluatorName: 'à¸™à¸²à¸‡à¸ªà¸²à¸§à¸¨à¸´à¸£à¸´à¸›à¸£à¸°à¸ à¸² à¸ªà¸¡à¸šà¸±à¸•à¸´à¸„à¸³'
+        evaluatorName: 'นางสาวศิริประภา สมบัติคำ'
       });
-      setSaveSuccess(`à¸šà¸±à¸™à¸—à¸¶à¸à¹à¸šà¸šà¸›à¸£à¸°à¹€à¸¡à¸´à¸™à¸—à¸±à¸à¸©à¸°à¸‚à¸­à¸‡ ${currentStudent.name} à¹€à¸£à¸µà¸¢à¸šà¸£à¹‰à¸­à¸¢à¹à¸¥à¹‰à¸§`);
+      setSaveSuccess(`บันทึกแบบประเมินทักษะของ ${currentStudent.name} เรียบร้อยแล้ว`);
       setTimeout(() => setSaveSuccess(''), 3000);
 
-      // à¸­à¸±à¸›à¹€à¸”à¸• state à¸—à¹‰à¸­à¸‡à¸–à¸´à¹ˆà¸™
+      // อัปเดต state ท้องถิ่น
       const scoreData = calculateCurrentTotal();
       setSkillsStudents(prev => prev.map((s, idx) => idx === selectedStudentIndex ? {
         ...s,
@@ -370,7 +369,7 @@ export default function TeacherAssessments() {
         setSelectedStudentIndex(prev => prev + 1);
       }
     } catch (err) {
-      alert(err.response?.data?.error || 'à¹€à¸à¸´à¸”à¸‚à¹‰à¸­à¸œà¸´à¸”à¸žà¸¥à¸²à¸”à¹ƒà¸™à¸à¸²à¸£à¸šà¸±à¸™à¸—à¸¶à¸à¹à¸šà¸šà¸›à¸£à¸°à¹€à¸¡à¸´à¸™');
+      alert(err.response?.data?.error || 'เกิดข้อผิดพลาดในการบันทึกแบบประเมิน');
     } finally {
       setSavingSkill(false);
     }
@@ -396,7 +395,7 @@ export default function TeacherAssessments() {
   const currentStudent = skillsStudents[selectedStudentIndex] || null;
   const currentTotal = calculateCurrentTotal();
 
-  // à¸à¸£à¸­à¸‡à¸™à¸±à¸à¹€à¸£à¸µà¸¢à¸™à¸•à¸²à¸¡à¸„à¹‰à¸™à¸«à¸²
+  // กรองนักเรียนตามค้นหา
   const filteredBehavior = behaviorStudents.filter(s => 
     s.name.includes(searchQuery) || s.studentCode.includes(searchQuery) || String(s.orderNum).includes(searchQuery)
   );
@@ -407,20 +406,20 @@ export default function TeacherAssessments() {
 
   return (
     <div className="space-y-6">
-      {/* â”€â”€â”€ Top Header (Screen view) â”€â”€â”€ */}
+      {/* ─── Top Header (Screen view) ─── */}
       <div className="no-print flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
         <div>
           <div className="flex items-center gap-2 text-primary font-semibold text-xs mb-1">
-            <ClipboardCheck size={16} /> à¹€à¸„à¸£à¸·à¹ˆà¸­à¸‡à¸¡à¸·à¸­à¸à¸²à¸£à¸§à¸´à¸ˆà¸±à¸¢à¹à¸¥à¸°à¸›à¸£à¸°à¹€à¸¡à¸´à¸™à¸œà¸¥ CBL
+            <ClipboardCheck size={16} /> เครื่องมือการวิจัยและประเมินผล CBL
           </div>
-          <h1 className="text-2xl font-bold text-gray-800">à¹à¸šà¸šà¸›à¸£à¸°à¹€à¸¡à¸´à¸™à¸ªà¸³à¸«à¸£à¸±à¸šà¸„à¸£à¸¹à¸œà¸¹à¹‰à¸ªà¸­à¸™</h1>
+          <h1 className="text-2xl font-bold text-gray-800">แบบประเมินสำหรับครูผู้สอน</h1>
           <p className="text-xs text-gray-500 mt-1">
-            à¹‚à¸„à¸£à¸‡à¸à¸²à¸£: à¸à¸²à¸£à¸ˆà¸±à¸”à¸à¸²à¸£à¹€à¸£à¸µà¸¢à¸™à¸£à¸¹à¹‰à¹‚à¸”à¸¢à¹ƒà¸Šà¹‰à¸£à¸¹à¸›à¹à¸šà¸š Challenge-Based Learning à¹€à¸žà¸·à¹ˆà¸­à¸ªà¹ˆà¸‡à¹€à¸ªà¸£à¸´à¸¡à¸—à¸±à¸à¸©à¸°à¸à¸²à¸£à¸›à¸à¸´à¸šà¸±à¸•à¸´à¸‡à¸²à¸™ à¸£à¸²à¸¢à¸§à¸´à¸Šà¸²à¹‚à¸›à¸£à¹à¸à¸£à¸¡à¸™à¸³à¹€à¸ªà¸™à¸­ à¸›à¸§à¸Š.1
+            โครงการ: การจัดการเรียนรู้โดยใช้รูปแบบ Challenge-Based Learning เพื่อส่งเสริมทักษะการปฏิบัติงาน รายวิชาโปรแกรมนำเสนอ ปวช.1
           </p>
           <div className="flex items-center gap-4 text-xs text-gray-500 mt-2">
-            <span>à¸œà¸¹à¹‰à¸žà¸±à¸’à¸™à¸²: <strong className="text-gray-700">à¸™à¸²à¸‡à¸ªà¸²à¸§à¸¨à¸´à¸£à¸´à¸›à¸£à¸°à¸ à¸² à¸ªà¸¡à¸šà¸±à¸•à¸´à¸„à¸³</strong></span>
-            <span>â€¢</span>
-            <span>à¸­à¸²à¸ˆà¸²à¸£à¸¢à¹Œà¸—à¸µà¹ˆà¸›à¸£à¸¶à¸à¸©à¸²: <strong className="text-gray-700">à¸™à¸²à¸‡à¸ªà¸²à¸§à¸ªà¸²à¸¢à¹ƒà¸ˆ à¸žà¸²à¸™à¸´à¸Šà¸à¸¸à¸¥</strong></span>
+            <span>ผู้พัฒนา: <strong className="text-gray-700">นางสาวศิริประภา สมบัติคำ</strong></span>
+            <span>•</span>
+            <span>อาจารย์ที่ปรึกษา: <strong className="text-gray-700">นางสาวสายใจ พานิชกุล</strong></span>
           </div>
         </div>
 
@@ -432,7 +431,7 @@ export default function TeacherAssessments() {
               activeTab === 'behavior' ? 'bg-white text-primary shadow-sm' : 'text-gray-600 hover:text-gray-900'
             }`}
           >
-            <Clock size={15} /> 1. à¸šà¸±à¸™à¸—à¸¶à¸à¸žà¸¤à¸•à¸´à¸à¸£à¸£à¸¡à¸à¸²à¸£à¸ªà¹ˆà¸‡à¸‡à¸²à¸™ (3 à¸”à¹‰à¸²à¸™)
+            <Clock size={15} /> 1. บันทึกพฤติกรรมการส่งงาน (3 ด้าน)
           </button>
           <button
             onClick={() => setActiveTab('skills')}
@@ -440,7 +439,7 @@ export default function TeacherAssessments() {
               activeTab === 'skills' ? 'bg-white text-primary shadow-sm' : 'text-gray-600 hover:text-gray-900'
             }`}
           >
-            <Award size={15} /> 2. à¸›à¸£à¸°à¹€à¸¡à¸´à¸™à¸—à¸±à¸à¸©à¸° Canva (21 à¸‚à¹‰à¸­)
+            <Award size={15} /> 2. ประเมินทักษะ Canva (21 ข้อ)
           </button>
           <button
             onClick={() => setActiveTab('quizzes')}
@@ -448,7 +447,7 @@ export default function TeacherAssessments() {
               activeTab === 'quizzes' ? 'bg-white text-primary shadow-sm' : 'text-gray-600 hover:text-gray-900'
             }`}
           >
-            <FileCheck2 size={15} /> 3. à¹à¸šà¸šà¸—à¸”à¸ªà¸­à¸šà¸à¹ˆà¸­à¸™-à¸«à¸¥à¸±à¸‡à¹€à¸£à¸µà¸¢à¸™ (10 à¸‚à¹‰à¸­)
+            <FileCheck2 size={15} /> 3. แบบทดสอบก่อน-หลังเรียน (10 ข้อ)
           </button>
         </div>
       </div>
@@ -456,28 +455,28 @@ export default function TeacherAssessments() {
       {saveSuccess && (
         <div className="no-print p-4 bg-green-50 border border-green-200 text-green-700 rounded-xl text-sm font-medium flex items-center justify-between animate-fade-in">
           <span className="flex items-center gap-2"><CheckCircle2 size={18} /> {saveSuccess}</span>
-          <button onClick={() => setSaveSuccess('')} className="text-green-600 hover:text-green-800 text-xs">âœ•</button>
+          <button onClick={() => setSaveSuccess('')} className="text-green-600 hover:text-green-800 text-xs">✕</button>
         </div>
       )}
 
-      {/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
-          TAB 1: à¹à¸šà¸šà¸šà¸±à¸™à¸—à¸¶à¸à¸žà¸¤à¸•à¸´à¸à¸£à¸£à¸¡à¸à¸²à¸£à¸ªà¹ˆà¸‡à¸‡à¸²à¸™à¸‚à¸­à¸‡à¸™à¸±à¸à¹€à¸£à¸µà¸¢à¸™ (3 à¸”à¹‰à¸²à¸™)
-          â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */}
+      {/* ═══════════════════════════════════════════════════════════════════
+          TAB 1: แบบบันทึกพฤติกรรมการส่งงานของนักเรียน (3 ด้าน)
+          ═══════════════════════════════════════════════════════════════════ */}
       {activeTab === 'behavior' && (
         <div className="space-y-6">
           {/* Controls & Action Bar */}
           <div className="no-print card flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="flex flex-wrap items-center gap-3">
               <div>
-                <label className="block text-[11px] font-bold text-gray-500 mb-1">à¹€à¸¥à¸·à¸­à¸à¸à¸´à¸ˆà¸à¸£à¸£à¸¡ / Challenge:</label>
+                <label className="block text-[11px] font-bold text-gray-500 mb-1">เลือกกิจกรรม / Challenge:</label>
                 <select
                   value={selectedChallengeId}
                   onChange={(e) => setSelectedChallengeId(e.target.value)}
                   className="px-3 py-2 bg-slate-50 border border-gray-200 rounded-xl text-xs font-medium text-gray-700 focus:outline-none focus:border-primary"
                 >
-                  <option value="">-- à¸à¸´à¸ˆà¸à¸£à¸£à¸¡à¸—à¸±à¹ˆà¸§à¹„à¸› / à¸ à¸²à¸žà¸£à¸§à¸¡à¸§à¸´à¸Šà¸² --</option>
+                  <option value="">-- กิจกรรมทั่วไป / ภาพรวมวิชา --</option>
                   {challenges.map(c => (
-                    <option key={c.id} value={c.id}>ðŸŽ¯ {c.title}</option>
+                    <option key={c.id} value={c.id}>🎯 {c.title}</option>
                   ))}
                 </select>
               </div>
@@ -488,10 +487,10 @@ export default function TeacherAssessments() {
                   onClick={handleAutoSyncBehavior}
                   disabled={syncingBehavior}
                   className="mt-4 px-3.5 py-2 bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-xl text-xs font-semibold border border-blue-200 flex items-center gap-1.5 transition-all shadow-xs"
-                  title="à¸•à¸£à¸§à¸ˆà¸ªà¸­à¸šà¹€à¸§à¸¥à¸²à¸—à¸µà¹ˆà¸™à¸±à¸à¹€à¸£à¸µà¸¢à¸™à¸ªà¹ˆà¸‡à¸‡à¸²à¸™à¸ˆà¸£à¸´à¸‡à¹ƒà¸™à¸£à¸°à¸šà¸š à¹à¸¥à¹‰à¸§à¸•à¸´à¹Šà¸à¹€à¸¥à¸·à¸­à¸à¹ƒà¸«à¹‰à¸­à¸±à¸•à¹‚à¸™à¸¡à¸±à¸•à¸´"
+                  title="ตรวจสอบเวลาที่นักเรียนส่งงานจริงในระบบ แล้วติ๊กเลือกให้อัตโนมัติ"
                 >
                   <RefreshCw size={13} className={syncingBehavior ? 'animate-spin' : ''} />
-                  {syncingBehavior ? 'à¸à¸³à¸¥à¸±à¸‡à¸‹à¸´à¸‡à¸„à¹Œ...' : 'âš¡ à¸”à¸¶à¸‡à¸‚à¹‰à¸­à¸¡à¸¹à¸¥à¸ªà¹ˆà¸‡à¸‡à¸²à¸™à¸­à¸±à¸•à¹‚à¸™à¸¡à¸±à¸•à¸´'}
+                  {syncingBehavior ? 'กำลังซิงค์...' : '⚡ ดึงข้อมูลส่งงานอัตโนมัติ'}
                 </button>
               )}
 
@@ -501,17 +500,17 @@ export default function TeacherAssessments() {
                   type="button"
                   onClick={() => handleSetAllBehavior('on_time')}
                   className="px-2.5 py-2 bg-green-50 text-green-700 hover:bg-green-100 rounded-xl text-xs font-semibold border border-green-200 transition-all"
-                  title="à¸•à¸´à¹Šà¸à¸ªà¹ˆà¸‡à¸•à¸£à¸‡à¹€à¸§à¸¥à¸²à¹ƒà¸«à¹‰à¸—à¸¸à¸à¸„à¸™"
+                  title="ติ๊กส่งตรงเวลาให้ทุกคน"
                 >
-                  âœ“ à¸•à¸£à¸‡à¹€à¸§à¸¥à¸²à¸—à¸¸à¸à¸„à¸™
+                  ✓ ตรงเวลาทุกคน
                 </button>
                 <button
                   type="button"
                   onClick={handleClearAllBehavior}
                   className="px-2.5 py-2 bg-rose-50 text-rose-700 hover:bg-rose-100 rounded-xl text-xs font-semibold border border-rose-200 flex items-center gap-1 transition-all"
-                  title="à¸¥à¹‰à¸²à¸‡à¸„à¹ˆà¸²à¸—à¸µà¹ˆà¹€à¸¥à¸·à¸­à¸à¹„à¸§à¹‰à¸—à¸±à¹‰à¸‡à¸«à¸¡à¸”"
+                  title="ล้างค่าที่เลือกไว้ทั้งหมด"
                 >
-                  <RotateCcw size={12} /> à¸¥à¹‰à¸²à¸‡à¸„à¹ˆà¸²à¸—à¸±à¹‰à¸‡à¸«à¸¡à¸”
+                  <RotateCcw size={12} /> ล้างค่าทั้งหมด
                 </button>
               </div>
             </div>
@@ -528,14 +527,14 @@ export default function TeacherAssessments() {
                 onClick={handlePrint}
                 className="px-3.5 py-2 bg-slate-800 text-white hover:bg-slate-900 rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-sm"
               >
-                <Printer size={14} /> à¸žà¸´à¸¡à¸žà¹Œà¹à¸šà¸šà¸šà¸±à¸™à¸—à¸¶à¸ (A4)
+                <Printer size={14} /> พิมพ์แบบบันทึก (A4)
               </button>
               <button
                 onClick={handleSaveBehavior}
                 disabled={savingBehavior}
                 className="btn-primary py-2 px-4 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm"
               >
-                <Save size={14} /> {savingBehavior ? 'à¸à¸³à¸¥à¸±à¸‡à¸šà¸±à¸™à¸—à¸¶à¸...' : 'à¸šà¸±à¸™à¸—à¸¶à¸à¸‚à¹‰à¸­à¸¡à¸¹à¸¥'}
+                <Save size={14} /> {savingBehavior ? 'กำลังบันทึก...' : 'บันทึกข้อมูล'}
               </button>
             </div>
           </div>
@@ -543,28 +542,28 @@ export default function TeacherAssessments() {
           {/* Research Context & Instruction Box */}
           <div className="bg-slate-50 border border-slate-200 p-5 rounded-2xl text-xs text-gray-700 space-y-2">
             <div className="font-bold text-slate-800 text-sm flex items-center gap-2">
-              <Info size={16} className="text-primary" /> à¸„à¸³à¸Šà¸µà¹‰à¹à¸ˆà¸‡à¹€à¸à¸“à¸‘à¹Œà¸à¸²à¸£à¸›à¸£à¸°à¹€à¸¡à¸´à¸™à¸žà¸¤à¸•à¸´à¸à¸£à¸£à¸¡à¸à¸²à¸£à¸ªà¹ˆà¸‡à¸‡à¸²à¸™ (3 à¸”à¹‰à¸²à¸™)
+              <Info size={16} className="text-primary" /> คำชี้แจงเกณฑ์การประเมินพฤติกรรมการส่งงาน (3 ด้าน)
             </div>
             <p className="text-gray-600 leading-relaxed">
-              à¹à¸šà¸šà¸šà¸±à¸™à¸—à¸¶à¸à¸žà¸¤à¸•à¸´à¸à¸£à¸£à¸¡à¸à¸²à¸£à¸ªà¹ˆà¸‡à¸‡à¸²à¸™à¸‰à¸šà¸±à¸šà¸™à¸µà¹‰ à¸ˆà¸±à¸”à¸—à¸³à¸‚à¸¶à¹‰à¸™à¹€à¸žà¸·à¹ˆà¸­à¹ƒà¸Šà¹‰à¸šà¸±à¸™à¸—à¸¶à¸à¸žà¸¤à¸•à¸´à¸à¸£à¸£à¸¡à¸à¸²à¸£à¸ªà¹ˆà¸‡à¸‡à¸²à¸™à¸‚à¸­à¸‡à¸™à¸±à¸à¹€à¸£à¸µà¸¢à¸™ à¸£à¸°à¸«à¸§à¹ˆà¸²à¸‡à¸à¸²à¸£à¸ˆà¸±à¸”à¸à¸²à¸£à¹€à¸£à¸µà¸¢à¸™à¸£à¸¹à¹‰à¹‚à¸”à¸¢à¹ƒà¸Šà¹‰à¸£à¸¹à¸›à¹à¸šà¸š Challenge-Based Learning (CBL) à¹‚à¸”à¸¢à¸œà¸¹à¹‰à¸§à¸´à¸ˆà¸±à¸¢à¸žà¸´à¸ˆà¸²à¸£à¸“à¸²à¸ˆà¸²à¸à¸§à¸±à¸™à¹à¸¥à¸°à¹€à¸§à¸¥à¸²à¸—à¸µà¹ˆà¸™à¸±à¸à¹€à¸£à¸µà¸¢à¸™à¸ªà¹ˆà¸‡à¸‡à¸²à¸™à¸ˆà¸£à¸´à¸‡ à¹à¸¥à¸°à¸—à¸³à¹€à¸„à¸£à¸·à¹ˆà¸­à¸‡à¸«à¸¡à¸²à¸¢ âœ“ à¸¥à¸‡à¹ƒà¸™à¸Šà¹ˆà¸­à¸‡à¸—à¸µà¹ˆà¸•à¸£à¸‡à¸à¸±à¸šà¸žà¸¤à¸•à¸´à¸à¸£à¸£à¸¡à¸‚à¸­à¸‡à¸™à¸±à¸à¹€à¸£à¸µà¸¢à¸™ à¹à¸šà¹ˆà¸‡à¸­à¸­à¸à¹€à¸›à¹‡à¸™ 3 à¸”à¹‰à¸²à¸™:
+              แบบบันทึกพฤติกรรมการส่งงานฉบับนี้ จัดทำขึ้นเพื่อใช้บันทึกพฤติกรรมการส่งงานของนักเรียน ระหว่างการจัดการเรียนรู้โดยใช้รูปแบบ Challenge-Based Learning (CBL) โดยผู้วิจัยพิจารณาจากวันและเวลาที่นักเรียนส่งงานจริง และทำเครื่องหมาย ✓ ลงในช่องที่ตรงกับพฤติกรรมของนักเรียน แบ่งออกเป็น 3 ด้าน:
             </p>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2">
               <div className="p-3 bg-white rounded-xl border border-green-200">
-                <span className="font-bold text-green-700">1. à¸ªà¹ˆà¸‡à¸‡à¸²à¸™à¸•à¸£à¸‡à¹€à¸§à¸¥à¸²</span>
+                <span className="font-bold text-green-700">1. ส่งงานตรงเวลา</span>
                 <p className="text-[11px] text-gray-500 mt-1">
-                  à¸™à¸±à¸à¹€à¸£à¸µà¸¢à¸™à¸ªà¹ˆà¸‡à¸Šà¸´à¹‰à¸™à¸‡à¸²à¸™à¸«à¸£à¸·à¸­à¸ à¸²à¸£à¸à¸´à¸ˆà¸—à¸µà¹ˆà¹„à¸”à¹‰à¸£à¸±à¸šà¸¡à¸­à¸šà¸«à¸¡à¸²à¸¢ à¸à¹ˆà¸­à¸™à¸«à¸£à¸·à¸­à¸ à¸²à¸¢à¹ƒà¸™à¸§à¸±à¸™à¹à¸¥à¸°à¹€à¸§à¸¥à¸²à¸—à¸µà¹ˆà¸œà¸¹à¹‰à¸ªà¸­à¸™à¸à¸³à¸«à¸™à¸” à¹à¸¥à¸°à¸”à¸³à¹€à¸™à¸´à¸™à¸à¸²à¸£à¸ªà¹ˆà¸‡à¸œà¹ˆà¸²à¸™à¸Šà¹ˆà¸­à¸‡à¸—à¸²à¸‡à¸—à¸µà¹ˆà¸à¸³à¸«à¸™à¸”à¹„à¸§à¹‰à¸­à¸¢à¹ˆà¸²à¸‡à¸–à¸¹à¸à¸•à¹‰à¸­à¸‡à¹à¸¥à¸°à¹€à¸£à¸µà¸¢à¸šà¸£à¹‰à¸­à¸¢
+                  นักเรียนส่งชิ้นงานหรือภารกิจที่ได้รับมอบหมาย ก่อนหรือภายในวันและเวลาที่ผู้สอนกำหนด และดำเนินการส่งผ่านช่องทางที่กำหนดไว้อย่างถูกต้องและเรียบร้อย
                 </p>
               </div>
               <div className="p-3 bg-white rounded-xl border border-amber-200">
-                <span className="font-bold text-amber-700">2. à¸ªà¹ˆà¸‡à¸‡à¸²à¸™à¸¥à¹ˆà¸²à¸Šà¹‰à¸²</span>
+                <span className="font-bold text-amber-700">2. ส่งงานล่าช้า</span>
                 <p className="text-[11px] text-gray-500 mt-1">
-                  à¸™à¸±à¸à¹€à¸£à¸µà¸¢à¸™à¸ªà¹ˆà¸‡à¸Šà¸´à¹‰à¸™à¸‡à¸²à¸™à¸«à¸£à¸·à¸­à¸ à¸²à¸£à¸à¸´à¸ˆà¸—à¸µà¹ˆà¹„à¸”à¹‰à¸£à¸±à¸šà¸¡à¸­à¸šà¸«à¸¡à¸²à¸¢ à¸«à¸¥à¸±à¸‡à¸ˆà¸²à¸à¸§à¸±à¸™à¸«à¸£à¸·à¸­à¹€à¸§à¸¥à¸²à¸—à¸µà¹ˆà¸œà¸¹à¹‰à¸ªà¸­à¸™à¸à¸³à¸«à¸™à¸” à¹„à¸¡à¹ˆà¸§à¹ˆà¸²à¸ˆà¸°à¹€à¸›à¹‡à¸™à¸à¸²à¸£à¸ªà¹ˆà¸‡à¸”à¹‰à¸§à¸¢à¸•à¸™à¹€à¸­à¸‡à¸«à¸£à¸·à¸­à¸à¸²à¸£à¸ªà¹ˆà¸‡à¸ à¸²à¸¢à¸«à¸¥à¸±à¸‡à¸ˆà¸²à¸à¹„à¸”à¹‰à¸£à¸±à¸šà¸à¸²à¸£à¹à¸ˆà¹‰à¸‡à¹€à¸•à¸·à¸­à¸™
+                  นักเรียนส่งชิ้นงานหรือภารกิจที่ได้รับมอบหมาย หลังจากวันหรือเวลาที่ผู้สอนกำหนด ไม่ว่าจะเป็นการส่งด้วยตนเองหรือการส่งภายหลังจากได้รับการแจ้งเตือน
                 </p>
               </div>
               <div className="p-3 bg-white rounded-xl border border-red-200">
-                <span className="font-bold text-red-700">3. à¹„à¸¡à¹ˆà¸ªà¹ˆà¸‡à¸‡à¸²à¸™</span>
+                <span className="font-bold text-red-700">3. ไม่ส่งงาน</span>
                 <p className="text-[11px] text-gray-500 mt-1">
-                  à¸™à¸±à¸à¹€à¸£à¸µà¸¢à¸™ à¹„à¸¡à¹ˆà¸ªà¹ˆà¸‡à¸Šà¸´à¹‰à¸™à¸‡à¸²à¸™à¸«à¸£à¸·à¸­à¸ à¸²à¸£à¸à¸´à¸ˆà¸—à¸µà¹ˆà¹„à¸”à¹‰à¸£à¸±à¸šà¸¡à¸­à¸šà¸«à¸¡à¸²à¸¢à¸ à¸²à¸¢à¹ƒà¸™à¸£à¸°à¸¢à¸°à¹€à¸§à¸¥à¸²à¸—à¸µà¹ˆà¸à¸³à¸«à¸™à¸” à¹à¸¥à¸°à¹„à¸¡à¹ˆà¸¡à¸µà¸à¸²à¸£à¸ªà¹ˆà¸‡à¸‡à¸²à¸™à¸ à¸²à¸¢à¹ƒà¸™à¸Šà¹ˆà¸§à¸‡à¹€à¸§à¸¥à¸²à¸—à¸µà¹ˆà¸œà¸¹à¹‰à¸§à¸´à¸ˆà¸±à¸¢à¸à¸³à¸«à¸™à¸”à¹€à¸žà¸´à¹ˆà¸¡à¹€à¸•à¸´à¸¡à¸ªà¸³à¸«à¸£à¸±à¸šà¸à¸²à¸£à¸•à¸´à¸”à¸•à¸²à¸¡à¸‡à¸²à¸™
+                  นักเรียน ไม่ส่งชิ้นงานหรือภารกิจที่ได้รับมอบหมายภายในระยะเวลาที่กำหนด และไม่มีการส่งงานภายในช่วงเวลาที่ผู้วิจัยกำหนดเพิ่มเติมสำหรับการติดตามงาน
                 </p>
               </div>
             </div>
@@ -574,14 +573,14 @@ export default function TeacherAssessments() {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 no-print">
             <div className="card p-4 flex items-center justify-between border-l-4 border-slate-400">
               <div>
-                <p className="text-[11px] text-gray-400 font-bold uppercase">à¸™à¸±à¸à¹€à¸£à¸µà¸¢à¸™à¸—à¸±à¹‰à¸‡à¸«à¸¡à¸”</p>
-                <h3 className="text-2xl font-bold text-gray-800">{behaviorSummary.total} à¸„à¸™</h3>
+                <p className="text-[11px] text-gray-400 font-bold uppercase">นักเรียนทั้งหมด</p>
+                <h3 className="text-2xl font-bold text-gray-800">{behaviorSummary.total} คน</h3>
               </div>
               <Users size={28} className="text-slate-300" />
             </div>
             <div className="card p-4 flex items-center justify-between border-l-4 border-green-500">
               <div>
-                <p className="text-[11px] text-green-600 font-bold uppercase">à¸ªà¹ˆà¸‡à¸‡à¸²à¸™à¸•à¸£à¸‡à¹€à¸§à¸¥à¸²</p>
+                <p className="text-[11px] text-green-600 font-bold uppercase">ส่งงานตรงเวลา</p>
                 <h3 className="text-2xl font-bold text-green-600">
                   {behaviorSummary.onTimeCount} <span className="text-xs font-normal text-gray-500">({Math.round((behaviorSummary.onTimeCount / (behaviorSummary.total || 1)) * 100)}%)</span>
                 </h3>
@@ -590,7 +589,7 @@ export default function TeacherAssessments() {
             </div>
             <div className="card p-4 flex items-center justify-between border-l-4 border-amber-500">
               <div>
-                <p className="text-[11px] text-amber-600 font-bold uppercase">à¸ªà¹ˆà¸‡à¸‡à¸²à¸™à¸¥à¹ˆà¸²à¸Šà¹‰à¸²</p>
+                <p className="text-[11px] text-amber-600 font-bold uppercase">ส่งงานล่าช้า</p>
                 <h3 className="text-2xl font-bold text-amber-600">
                   {behaviorSummary.lateCount} <span className="text-xs font-normal text-gray-500">({Math.round((behaviorSummary.lateCount / (behaviorSummary.total || 1)) * 100)}%)</span>
                 </h3>
@@ -599,7 +598,7 @@ export default function TeacherAssessments() {
             </div>
             <div className="card p-4 flex items-center justify-between border-l-4 border-red-500">
               <div>
-                <p className="text-[11px] text-red-600 font-bold uppercase">à¹„à¸¡à¹ˆà¸ªà¹ˆà¸‡à¸‡à¸²à¸™</p>
+                <p className="text-[11px] text-red-600 font-bold uppercase">ไม่ส่งงาน</p>
                 <h3 className="text-2xl font-bold text-red-600">
                   {behaviorSummary.missingCount} <span className="text-xs font-normal text-gray-500">({Math.round((behaviorSummary.missingCount / (behaviorSummary.total || 1)) * 100)}%)</span>
                 </h3>
@@ -608,21 +607,21 @@ export default function TeacherAssessments() {
             </div>
           </div>
 
-          {/* â”€â”€â”€ OFFICIAL PRINTABLE FORM (à¸•à¸£à¸‡à¸•à¸²à¸¡ PDF à¹€à¸›à¹Šà¸°à¹†) â”€â”€â”€ */}
+          {/* ─── OFFICIAL PRINTABLE FORM (ตรงตาม PDF เป๊ะๆ) ─── */}
           <div className="printable-area bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-slate-200">
             {/* Header Document */}
             <div className="text-center space-y-1.5 pb-6 border-b border-gray-200">
               <h2 className="text-base md:text-lg font-bold text-gray-900 leading-snug">
-                à¹à¸šà¸šà¸šà¸±à¸™à¸—à¸¶à¸à¸žà¸¤à¸•à¸´à¸à¸£à¸£à¸¡à¸à¸²à¸£à¸ªà¹ˆà¸‡à¸‡à¸²à¸™à¸‚à¸­à¸‡à¸™à¸±à¸à¹€à¸£à¸µà¸¢à¸™à¸‚à¸­à¸‡à¸à¸²à¸£à¸ˆà¸±à¸”à¸à¸²à¸£à¹€à¸£à¸µà¸¢à¸™à¸£à¸¹à¹‰à¹‚à¸”à¸¢à¹ƒà¸Šà¹‰à¸£à¸¹à¸›à¹à¸šà¸š<br />
-                Challenge-Based Learning à¹€à¸žà¸·à¹ˆà¸­à¸ªà¹ˆà¸‡à¹€à¸ªà¸£à¸´à¸¡à¸—à¸±à¸à¸©à¸°à¸à¸²à¸£à¸›à¸à¸´à¸šà¸±à¸•à¸´à¸‡à¸²à¸™ à¸£à¸²à¸¢à¸§à¸´à¸Šà¸²à¹‚à¸›à¸£à¹à¸à¸£à¸¡à¸™à¸³à¹€à¸ªà¸™à¸­<br />
-                à¸ªà¸³à¸«à¸£à¸±à¸šà¸™à¸±à¸à¹€à¸£à¸µà¸¢à¸™à¸£à¸°à¸”à¸±à¸šà¸›à¸£à¸°à¸à¸²à¸¨à¸™à¸µà¸¢à¸šà¸±à¸•à¸£à¸§à¸´à¸Šà¸²à¸Šà¸µà¸žà¸Šà¸±à¹‰à¸™à¸›à¸µà¸—à¸µà¹ˆ 1
+                แบบบันทึกพฤติกรรมการส่งงานของนักเรียนของการจัดการเรียนรู้โดยใช้รูปแบบ<br />
+                Challenge-Based Learning เพื่อส่งเสริมทักษะการปฏิบัติงาน รายวิชาโปรแกรมนำเสนอ<br />
+                สำหรับนักเรียนระดับประกาศนียบัตรวิชาชีพชั้นปีที่ 1
               </h2>
               <div className="text-xs text-gray-600 space-y-0.5 pt-2">
-                <p><strong>à¸Šà¸·à¹ˆà¸­à¹‚à¸„à¸£à¸‡à¸à¸²à¸£:</strong> à¸à¸²à¸£à¸ˆà¸±à¸”à¸à¸²à¸£à¹€à¸£à¸µà¸¢à¸™à¸£à¸¹à¹‰à¹‚à¸”à¸¢à¹ƒà¸Šà¹‰à¸£à¸¹à¸›à¹à¸šà¸š Challenge-Based Learning à¹€à¸žà¸·à¹ˆà¸­à¸ªà¹ˆà¸‡à¹€à¸ªà¸£à¸´à¸¡à¸—à¸±à¸à¸©à¸°à¸à¸²à¸£à¸›à¸à¸´à¸šà¸±à¸•à¸´à¸‡à¸²à¸™ à¸£à¸²à¸¢à¸§à¸´à¸Šà¸²à¹‚à¸›à¸£à¹à¸à¸£à¸¡à¸™à¸³à¹€à¸ªà¸™à¸­</p>
-                <p><strong>à¸œà¸¹à¹‰à¸žà¸±à¸’à¸™à¸²:</strong> à¸™à¸²à¸‡à¸ªà¸²à¸§à¸¨à¸´à¸£à¸´à¸›à¸£à¸°à¸ à¸² à¸ªà¸¡à¸šà¸±à¸•à¸´à¸„à¸³ &nbsp;&nbsp;|&nbsp;&nbsp; <strong>à¸­à¸²à¸ˆà¸²à¸£à¸¢à¹Œà¸—à¸µà¹ˆà¸›à¸£à¸¶à¸à¸©à¸²:</strong> à¸™à¸²à¸‡à¸ªà¸²à¸§à¸ªà¸²à¸¢à¹ƒà¸ˆ à¸žà¸²à¸™à¸´à¸Šà¸à¸¸à¸¥</p>
+                <p><strong>ชื่อโครงการ:</strong> การจัดการเรียนรู้โดยใช้รูปแบบ Challenge-Based Learning เพื่อส่งเสริมทักษะการปฏิบัติงาน รายวิชาโปรแกรมนำเสนอ</p>
+                <p><strong>ผู้พัฒนา:</strong> นางสาวศิริประภา สมบัติคำ &nbsp;&nbsp;|&nbsp;&nbsp; <strong>อาจารย์ที่ปรึกษา:</strong> นางสาวสายใจ พานิชกุล</p>
                 {selectedChallengeId && (
                   <p className="text-primary font-bold">
-                    à¸à¸´à¸ˆà¸à¸£à¸£à¸¡à¸—à¸µà¹ˆà¸šà¸±à¸™à¸—à¸¶à¸: {challenges.find(c => String(c.id) === String(selectedChallengeId))?.title || 'Challenge'}
+                    กิจกรรมที่บันทึก: {challenges.find(c => String(c.id) === String(selectedChallengeId))?.title || 'Challenge'}
                   </p>
                 )}
               </div>
@@ -634,15 +633,15 @@ export default function TeacherAssessments() {
                 <Search size={14} className="absolute left-3 top-2.5 text-gray-400" />
                 <input
                   type="text"
-                  placeholder="à¸„à¹‰à¸™à¸«à¸²à¸£à¸«à¸±à¸ª à¸«à¸£à¸·à¸­ à¸Šà¸·à¹ˆà¸­à¸™à¸±à¸à¹€à¸£à¸µà¸¢à¸™..."
+                  placeholder="ค้นหารหัส หรือ ชื่อนักเรียน..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="w-full pl-9 pr-3 py-1.5 bg-slate-50 border border-gray-200 rounded-xl text-xs focus:outline-none focus:border-primary"
                 />
               </div>
               <div className="flex items-center gap-3">
-                <span className="text-[11px] text-gray-400">ðŸ’¡ à¸„à¸¥à¸´à¸à¸‹à¹‰à¸³à¸—à¸µà¹ˆà¸•à¸±à¸§à¹€à¸¥à¸·à¸­à¸à¹€à¸”à¸´à¸¡à¹€à¸žà¸·à¹ˆà¸­à¸¥à¹‰à¸²à¸‡à¸„à¹ˆà¸² (à¸¢à¸à¹€à¸¥à¸´à¸)</span>
-                <span className="text-xs text-gray-400 font-medium">à¹à¸ªà¸”à¸‡ {filteredBehavior.length} à¸ˆà¸²à¸ {behaviorSummary.total || 38} à¸„à¸™</span>
+                <span className="text-[11px] text-gray-400">💡 คลิกซ้ำที่ตัวเลือกเดิมเพื่อล้างค่า (ยกเลิก)</span>
+                <span className="text-xs text-gray-400 font-medium">แสดง {filteredBehavior.length} จาก {behaviorSummary.total || 38} คน</span>
               </div>
             </div>
 
@@ -651,13 +650,13 @@ export default function TeacherAssessments() {
               <table className="w-full text-xs text-left border-collapse border border-gray-300">
                 <thead>
                   <tr className="bg-gray-100 text-gray-800 text-center font-bold">
-                    <th className="border border-gray-300 py-2.5 px-2 w-12">à¸¥à¸³à¸”à¸±à¸š</th>
-                    <th className="border border-gray-300 py-2.5 px-3 text-left w-28">à¸£à¸«à¸±à¸ªà¸™à¸±à¸à¹€à¸£à¸µà¸¢à¸™</th>
-                    <th className="border border-gray-300 py-2.5 px-4 text-left">à¸£à¸²à¸¢à¸Šà¸·à¹ˆà¸­</th>
-                    <th className="border border-gray-300 py-2.5 px-2 w-28 bg-green-50 text-green-800">à¸ªà¹ˆà¸‡à¸‡à¸²à¸™à¸•à¸£à¸‡à¹€à¸§à¸¥à¸²</th>
-                    <th className="border border-gray-300 py-2.5 px-2 w-28 bg-amber-50 text-amber-800">à¸ªà¹ˆà¸‡à¸‡à¸²à¸™à¸¥à¹ˆà¸²à¸Šà¹‰à¸²</th>
-                    <th className="border border-gray-300 py-2.5 px-2 w-28 bg-red-50 text-red-800">à¹„à¸¡à¹ˆà¸ªà¹ˆà¸‡à¸‡à¸²à¸™</th>
-                    <th className="border border-gray-300 py-2.5 px-3 text-left no-print w-40">à¸‚à¹‰à¸­à¸¡à¸¹à¸¥à¸£à¸°à¸šà¸š / à¸«à¸¡à¸²à¸¢à¹€à¸«à¸•à¸¸</th>
+                    <th className="border border-gray-300 py-2.5 px-2 w-12">ลำดับ</th>
+                    <th className="border border-gray-300 py-2.5 px-3 text-left w-28">รหัสนักเรียน</th>
+                    <th className="border border-gray-300 py-2.5 px-4 text-left">รายชื่อ</th>
+                    <th className="border border-gray-300 py-2.5 px-2 w-28 bg-green-50 text-green-800">ส่งงานตรงเวลา</th>
+                    <th className="border border-gray-300 py-2.5 px-2 w-28 bg-amber-50 text-amber-800">ส่งงานล่าช้า</th>
+                    <th className="border border-gray-300 py-2.5 px-2 w-28 bg-red-50 text-red-800">ไม่ส่งงาน</th>
+                    <th className="border border-gray-300 py-2.5 px-3 text-left no-print w-40">ข้อมูลระบบ / หมายเหตุ</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -675,7 +674,7 @@ export default function TeacherAssessments() {
                           {stu.name}
                         </td>
 
-                        {/* à¸ªà¹ˆà¸‡à¸•à¸£à¸‡à¹€à¸§à¸¥à¸² */}
+                        {/* ส่งตรงเวลา */}
                         <td
                           onClick={() => handleStatusChange(stu.studentId, 'on_time')}
                           className={`border border-gray-300 py-2 px-2 text-center cursor-pointer transition-all ${
@@ -690,11 +689,11 @@ export default function TeacherAssessments() {
                               onChange={() => handleStatusChange(stu.studentId, 'on_time')}
                               className="w-4 h-4 accent-green-600 cursor-pointer"
                             />
-                            <span className="hidden print:inline font-bold">âœ“</span>
+                            <span className="hidden print:inline font-bold">✓</span>
                           </div>
                         </td>
 
-                        {/* à¸ªà¹ˆà¸‡à¸¥à¹ˆà¸²à¸Šà¹‰à¸² */}
+                        {/* ส่งล่าช้า */}
                         <td
                           onClick={() => handleStatusChange(stu.studentId, 'late')}
                           className={`border border-gray-300 py-2 px-2 text-center cursor-pointer transition-all ${
@@ -709,11 +708,11 @@ export default function TeacherAssessments() {
                               onChange={() => handleStatusChange(stu.studentId, 'late')}
                               className="w-4 h-4 accent-amber-600 cursor-pointer"
                             />
-                            <span className="hidden print:inline font-bold">âœ“</span>
+                            <span className="hidden print:inline font-bold">✓</span>
                           </div>
                         </td>
 
-                        {/* à¹„à¸¡à¹ˆà¸ªà¹ˆà¸‡à¸‡à¸²à¸™ */}
+                        {/* ไม่ส่งงาน */}
                         <td
                           onClick={() => handleStatusChange(stu.studentId, 'missing')}
                           className={`border border-gray-300 py-2 px-2 text-center cursor-pointer transition-all ${
@@ -728,7 +727,7 @@ export default function TeacherAssessments() {
                               onChange={() => handleStatusChange(stu.studentId, 'missing')}
                               className="w-4 h-4 accent-red-600 cursor-pointer"
                             />
-                            <span className="hidden print:inline font-bold">âœ“</span>
+                            <span className="hidden print:inline font-bold">✓</span>
                           </div>
                         </td>
 
@@ -739,7 +738,7 @@ export default function TeacherAssessments() {
                               <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] ${
                                 sys.detectedStatus === 'on_time' ? 'bg-green-50 text-green-700' : (sys.detectedStatus === 'late' ? 'bg-amber-50 text-amber-700' : 'bg-gray-100 text-gray-500')
                               }`}>
-                                à¸£à¸°à¸šà¸š: {sys.detectedStatus === 'on_time' ? 'à¸ªà¹ˆà¸‡à¸•à¸£à¸‡à¹€à¸§à¸¥à¸²' : (sys.detectedStatus === 'late' ? 'à¸ªà¹ˆà¸‡à¸Šà¹‰à¸²' : 'à¸¢à¸±à¸‡à¹„à¸¡à¹ˆà¸ªà¹ˆà¸‡')}
+                                ระบบ: {sys.detectedStatus === 'on_time' ? 'ส่งตรงเวลา' : (sys.detectedStatus === 'late' ? 'ส่งช้า' : 'ยังไม่ส่ง')}
                               </span>
                             ) : (
                               <span className="text-[10px] text-gray-400">-</span>
@@ -752,9 +751,9 @@ export default function TeacherAssessments() {
                                   handleClearSingleStudent(stu.studentId);
                                 }}
                                 className="text-[10px] text-gray-400 hover:text-rose-600 hover:bg-rose-50 px-1.5 py-0.5 rounded transition-colors font-medium border border-transparent hover:border-rose-200"
-                                title="à¸¥à¹‰à¸²à¸‡à¸„à¹ˆà¸²à¸„à¸™à¸™à¸µà¹‰"
+                                title="ล้างค่าคนนี้"
                               >
-                                âœ• à¸¥à¹‰à¸²à¸‡
+                                ✕ ล้าง
                               </button>
                             )}
                           </div>
@@ -771,16 +770,16 @@ export default function TeacherAssessments() {
         </div>
       )}
 
-      {/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
-          TAB 2: à¹à¸šà¸šà¸›à¸£à¸°à¹€à¸¡à¸´à¸™à¸—à¸±à¸à¸©à¸°à¸à¸²à¸£à¸›à¸à¸´à¸šà¸±à¸•à¸´à¸‡à¸²à¸™ Canva (4 à¸”à¹‰à¸²à¸™ 21 à¸‚à¹‰à¸­ 5 à¸£à¸°à¸”à¸±à¸š)
-          â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */}
+      {/* ═══════════════════════════════════════════════════════════════════
+          TAB 2: แบบประเมินทักษะการปฏิบัติงาน Canva (4 ด้าน 21 ข้อ 5 ระดับ)
+          ═══════════════════════════════════════════════════════════════════ */}
       {activeTab === 'skills' && (
         <div className="space-y-6">
           {/* Sub Header & Mode Selector */}
           <div className="no-print card flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="flex flex-wrap items-center gap-3">
               <div>
-                <label className="block text-[11px] font-bold text-gray-500 mb-1">à¸£à¸­à¸šà¸à¸²à¸£à¸›à¸£à¸°à¹€à¸¡à¸´à¸™:</label>
+                <label className="block text-[11px] font-bold text-gray-500 mb-1">รอบการประเมิน:</label>
                 <div className="flex bg-slate-100 p-1 rounded-xl">
                   <button
                     onClick={() => setAssessmentType('post')}
@@ -788,7 +787,7 @@ export default function TeacherAssessments() {
                       assessmentType === 'post' ? 'bg-white text-primary shadow-xs' : 'text-gray-600'
                     }`}
                   >
-                    à¸›à¸£à¸°à¹€à¸¡à¸´à¸™à¸«à¸¥à¸±à¸‡à¸ˆà¸±à¸”à¸à¸²à¸£à¹€à¸£à¸µà¸¢à¸™à¸£à¸¹à¹‰ (Post-test)
+                    ประเมินหลังจัดการเรียนรู้ (Post-test)
                   </button>
                   <button
                     onClick={() => setAssessmentType('pre')}
@@ -796,7 +795,7 @@ export default function TeacherAssessments() {
                       assessmentType === 'pre' ? 'bg-white text-primary shadow-xs' : 'text-gray-600'
                     }`}
                   >
-                    à¸›à¸£à¸°à¹€à¸¡à¸´à¸™à¸à¹ˆà¸­à¸™à¸ˆà¸±à¸”à¸à¸²à¸£à¹€à¸£à¸µà¸¢à¸™à¸£à¸¹à¹‰ (Pre-test)
+                    ประเมินก่อนจัดการเรียนรู้ (Pre-test)
                   </button>
                   <button
                     onClick={() => setAssessmentType('challenge')}
@@ -804,21 +803,21 @@ export default function TeacherAssessments() {
                       assessmentType === 'challenge' ? 'bg-white text-primary shadow-xs' : 'text-gray-600'
                     }`}
                   >
-                    à¸•à¸²à¸¡ Challenge
+                    ตาม Challenge
                   </button>
                 </div>
               </div>
 
               {assessmentType === 'challenge' && (
                 <div>
-                  <label className="block text-[11px] font-bold text-gray-500 mb-1">à¹€à¸¥à¸·à¸­à¸ Challenge:</label>
+                  <label className="block text-[11px] font-bold text-gray-500 mb-1">เลือก Challenge:</label>
                   <select
                     value={selectedChallengeId}
                     onChange={(e) => setSelectedChallengeId(e.target.value)}
                     className="px-3 py-2 bg-slate-50 border border-gray-200 rounded-xl text-xs font-medium text-gray-700 focus:outline-none focus:border-primary"
                   >
                     {challenges.map(c => (
-                      <option key={c.id} value={c.id}>ðŸŽ¯ {c.title}</option>
+                      <option key={c.id} value={c.id}>🎯 {c.title}</option>
                     ))}
                   </select>
                 </div>
@@ -832,7 +831,7 @@ export default function TeacherAssessments() {
                     skillMode === 'form' ? 'bg-white text-primary shadow-xs' : 'text-gray-600'
                   }`}
                 >
-                  ðŸ“ à¸›à¸£à¸°à¹€à¸¡à¸´à¸™à¸£à¸²à¸¢à¸šà¸¸à¸„à¸„à¸¥
+                  📝 ประเมินรายบุคคล
                 </button>
                 <button
                   onClick={() => setSkillMode('table')}
@@ -840,7 +839,7 @@ export default function TeacherAssessments() {
                     skillMode === 'table' ? 'bg-white text-primary shadow-xs' : 'text-gray-600'
                   }`}
                 >
-                  ðŸ“Š à¸•à¸²à¸£à¸²à¸‡à¸ªà¸£à¸¸à¸›à¸—à¸±à¹‰à¸‡à¸«à¹‰à¸­à¸‡ ({skillsStudents.length || 38} à¸„à¸™)
+                  📊 ตารางสรุปทั้งห้อง ({skillsStudents.length || 38} คน)
                 </button>
               </div>
             </div>
@@ -851,13 +850,13 @@ export default function TeacherAssessments() {
                 onClick={() => handleExportCSV('skills')}
                 className="px-3 py-2 bg-slate-100 text-slate-700 hover:bg-slate-200 rounded-xl text-xs font-semibold flex items-center gap-1.5"
               >
-                <Download size={14} /> Export CSV (à¸§à¸´à¸ˆà¸±à¸¢)
+                <Download size={14} /> Export CSV (วิจัย)
               </button>
               <button
                 onClick={handlePrint}
                 className="px-3.5 py-2 bg-slate-800 text-white hover:bg-slate-900 rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-sm"
               >
-                <Printer size={14} /> à¸žà¸´à¸¡à¸žà¹Œà¹à¸šà¸šà¸›à¸£à¸°à¹€à¸¡à¸´à¸™ (A4)
+                <Printer size={14} /> พิมพ์แบบประเมิน (A4)
               </button>
             </div>
           </div>
@@ -865,38 +864,38 @@ export default function TeacherAssessments() {
           {/* Description & Rating Rubric Levels Box */}
           <div className="bg-slate-50 border border-slate-200 p-5 rounded-2xl text-xs text-gray-700 space-y-3">
             <div className="font-bold text-slate-800 text-sm flex items-center gap-2">
-              <Info size={16} className="text-primary" /> à¸„à¸³à¸Šà¸µà¹‰à¹à¸ˆà¸‡à¹à¸¥à¸°à¹€à¸à¸“à¸‘à¹Œà¸£à¸°à¸”à¸±à¸šà¸„à¸°à¹à¸™à¸™ (Rating Scale 5 à¸£à¸°à¸”à¸±à¸š)
+              <Info size={16} className="text-primary" /> คำชี้แจงและเกณฑ์ระดับคะแนน (Rating Scale 5 ระดับ)
             </div>
             <p className="text-gray-600 leading-relaxed">
-              à¹à¸šà¸šà¸›à¸£à¸°à¹€à¸¡à¸´à¸™à¸—à¸±à¸à¸©à¸°à¸à¸²à¸£à¸›à¸à¸´à¸šà¸±à¸•à¸´à¸‡à¸²à¸™à¸‰à¸šà¸±à¸šà¸™à¸µà¹‰ à¸ˆà¸±à¸”à¸—à¸³à¸‚à¸¶à¹‰à¸™à¹€à¸žà¸·à¹ˆà¸­à¹ƒà¸Šà¹‰à¸›à¸£à¸°à¹€à¸¡à¸´à¸™à¸—à¸±à¸à¸©à¸°à¸à¸²à¸£à¸›à¸à¸´à¸šà¸±à¸•à¸´à¸‡à¸²à¸™à¸‚à¸­à¸‡à¸™à¸±à¸à¹€à¸£à¸µà¸¢à¸™à¹ƒà¸™à¸à¸²à¸£à¸—à¸³à¸à¸´à¸ˆà¸à¸£à¸£à¸¡à¹à¸¥à¸°à¸ªà¸£à¹‰à¸²à¸‡à¸œà¸¥à¸‡à¸²à¸™à¹ƒà¸™à¸£à¸²à¸¢à¸§à¸´à¸Šà¸²à¹‚à¸›à¸£à¹à¸à¸£à¸¡à¸™à¸³à¹€à¸ªà¸™à¸­ à¸•à¸²à¸¡à¸à¸²à¸£à¸ˆà¸±à¸”à¸à¸²à¸£à¹€à¸£à¸µà¸¢à¸™à¸£à¸¹à¹‰à¹‚à¸”à¸¢à¹ƒà¸Šà¹‰à¸£à¸¹à¸›à¹à¸šà¸š Challenge-Based Learning (CBL) à¹‚à¸”à¸¢à¸œà¸¹à¹‰à¸§à¸´à¸ˆà¸±à¸¢à¸žà¸´à¸ˆà¸²à¸£à¸“à¸²à¸ˆà¸²à¸à¸„à¸§à¸²à¸¡à¸ªà¸²à¸¡à¸²à¸£à¸–à¹ƒà¸™à¸à¸²à¸£à¸›à¸à¸´à¸šà¸±à¸•à¸´à¸‡à¸²à¸™à¸ˆà¸£à¸´à¸‡ à¸à¸²à¸£à¹ƒà¸Šà¹‰à¹‚à¸›à¸£à¹à¸à¸£à¸¡ Canva à¸à¸²à¸£à¸›à¸à¸´à¸šà¸±à¸•à¸´à¸‡à¸²à¸™à¸•à¸²à¸¡à¸‚à¸±à¹‰à¸™à¸•à¸­à¸™ à¹à¸¥à¸°à¸„à¸¸à¸“à¸ à¸²à¸žà¸‚à¸­à¸‡à¸œà¸¥à¸‡à¸²à¸™à¸—à¸µà¹ˆà¸ªà¸£à¹‰à¸²à¸‡à¸‚à¸¶à¹‰à¸™ (à¹à¸šà¹ˆà¸‡à¹€à¸›à¹‡à¸™ 4 à¸”à¹‰à¸²à¸™ à¸£à¸§à¸¡ 21 à¸‚à¹‰à¸­ à¸„à¸°à¹à¸™à¸™à¹€à¸•à¹‡à¸¡ 105 à¸„à¸°à¹à¸™à¸™)
+              แบบประเมินทักษะการปฏิบัติงานฉบับนี้ จัดทำขึ้นเพื่อใช้ประเมินทักษะการปฏิบัติงานของนักเรียนในการทำกิจกรรมและสร้างผลงานในรายวิชาโปรแกรมนำเสนอ ตามการจัดการเรียนรู้โดยใช้รูปแบบ Challenge-Based Learning (CBL) โดยผู้วิจัยพิจารณาจากความสามารถในการปฏิบัติงานจริง การใช้โปรแกรม Canva การปฏิบัติงานตามขั้นตอน และคุณภาพของผลงานที่สร้างขึ้น (แบ่งเป็น 4 ด้าน รวม 21 ข้อ คะแนนเต็ม 105 คะแนน)
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 pt-1">
               <div className="p-2.5 bg-green-50/80 border border-green-200 rounded-xl">
-                <span className="font-bold text-green-800 text-xs">5 à¸„à¸°à¹à¸™à¸™ : à¸”à¸µà¹€à¸¢à¸µà¹ˆà¸¢à¸¡</span>
-                <p className="text-[10.5px] text-green-950 mt-1">à¸›à¸à¸´à¸šà¸±à¸•à¸´à¸‡à¸²à¸™à¹„à¸”à¹‰à¸–à¸¹à¸à¸•à¹‰à¸­à¸‡ à¸„à¸£à¸šà¸–à¹‰à¸§à¸™ à¸„à¸¥à¹ˆà¸­à¸‡à¹à¸„à¸¥à¹ˆà¸§ à¹à¸¥à¸°à¸”à¸³à¹€à¸™à¸´à¸™à¸‡à¸²à¸™à¹‚à¸”à¸¢à¹ƒà¸Šà¹‰ Canva à¹„à¸”à¹‰à¸”à¹‰à¸§à¸¢à¸•à¸™à¹€à¸­à¸‡à¸­à¸¢à¹ˆà¸²à¸‡à¸¡à¸µà¸›à¸£à¸°à¸ªà¸´à¸—à¸˜à¸´à¸ à¸²à¸ž</p>
+                <span className="font-bold text-green-800 text-xs">5 คะแนน : ดีเยี่ยม</span>
+                <p className="text-[10.5px] text-green-950 mt-1">ปฏิบัติงานได้ถูกต้อง ครบถ้วน คล่องแคล่ว และดำเนินงานโดยใช้ Canva ได้ด้วยตนเองอย่างมีประสิทธิภาพ</p>
               </div>
               <div className="p-2.5 bg-blue-50/80 border border-blue-200 rounded-xl">
-                <span className="font-bold text-blue-800 text-xs">4 à¸„à¸°à¹à¸™à¸™ : à¸”à¸µà¸¡à¸²à¸</span>
-                <p className="text-[10.5px] text-blue-950 mt-1">à¸›à¸à¸´à¸šà¸±à¸•à¸´à¸‡à¸²à¸™à¹„à¸”à¹‰à¸–à¸¹à¸à¸•à¹‰à¸­à¸‡à¹à¸¥à¸°à¸„à¸£à¸šà¸–à¹‰à¸§à¸™à¹€à¸›à¹‡à¸™à¸ªà¹ˆà¸§à¸™à¹ƒà¸«à¸à¹ˆ à¸¡à¸µà¸‚à¹‰à¸­à¸œà¸´à¸”à¸žà¸¥à¸²à¸”à¹€à¸¥à¹‡à¸à¸™à¹‰à¸­à¸¢ à¹à¸¥à¸°à¹à¸à¹‰à¹„à¸‚à¹„à¸”à¹‰à¸”à¹‰à¸§à¸¢à¸•à¸™à¹€à¸­à¸‡</p>
+                <span className="font-bold text-blue-800 text-xs">4 คะแนน : ดีมาก</span>
+                <p className="text-[10.5px] text-blue-950 mt-1">ปฏิบัติงานได้ถูกต้องและครบถ้วนเป็นส่วนใหญ่ มีข้อผิดพลาดเล็กน้อย และแก้ไขได้ด้วยตนเอง</p>
               </div>
               <div className="p-2.5 bg-yellow-50/80 border border-yellow-200 rounded-xl">
-                <span className="font-bold text-yellow-800 text-xs">3 à¸„à¸°à¹à¸™à¸™ : à¸›à¸²à¸™à¸à¸¥à¸²à¸‡</span>
-                <p className="text-[10.5px] text-yellow-950 mt-1">à¸›à¸à¸´à¸šà¸±à¸•à¸´à¸‡à¸²à¸™à¹„à¸”à¹‰à¸•à¸²à¸¡à¸‚à¸±à¹‰à¸™à¸•à¸­à¸™à¹ƒà¸™à¸£à¸°à¸”à¸±à¸šà¸«à¸™à¸¶à¹ˆà¸‡ à¸¡à¸µà¸‚à¹‰à¸­à¸œà¸´à¸”à¸žà¸¥à¸²à¸”à¸šà¸²à¸‡à¸ªà¹ˆà¸§à¸™ à¸›à¸à¸´à¸šà¸±à¸•à¸´à¸‡à¸²à¸™à¹„à¸”à¹‰à¹€à¸¡à¸·à¹ˆà¸­à¹„à¸”à¹‰à¸£à¸±à¸šà¸„à¸³à¹à¸™à¸°à¸™à¸³</p>
+                <span className="font-bold text-yellow-800 text-xs">3 คะแนน : ปานกลาง</span>
+                <p className="text-[10.5px] text-yellow-950 mt-1">ปฏิบัติงานได้ตามขั้นตอนในระดับหนึ่ง มีข้อผิดพลาดบางส่วน ปฏิบัติงานได้เมื่อได้รับคำแนะนำ</p>
               </div>
               <div className="p-2.5 bg-amber-50/80 border border-amber-200 rounded-xl">
-                <span className="font-bold text-amber-800 text-xs">2 à¸„à¸°à¹à¸™à¸™ : à¸žà¸­à¹ƒà¸Šà¹‰</span>
-                <p className="text-[10.5px] text-amber-950 mt-1">à¸›à¸à¸´à¸šà¸±à¸•à¸´à¸‡à¸²à¸™à¹„à¸”à¹‰à¸šà¸²à¸‡à¸ªà¹ˆà¸§à¸™ à¸¡à¸µà¸‚à¹‰à¸­à¸œà¸´à¸”à¸žà¸¥à¸²à¸”à¸«à¸¥à¸²à¸¢à¸›à¸£à¸°à¸à¸²à¸£ à¸•à¹‰à¸­à¸‡à¹„à¸”à¹‰à¸£à¸±à¸šà¸„à¸³à¹à¸™à¸°à¸™à¸³à¸«à¸£à¸·à¸­à¸Šà¹ˆà¸§à¸¢à¹€à¸«à¸¥à¸·à¸­à¹€à¸›à¹‡à¸™à¸£à¸°à¸¢à¸°</p>
+                <span className="font-bold text-amber-800 text-xs">2 คะแนน : พอใช้</span>
+                <p className="text-[10.5px] text-amber-950 mt-1">ปฏิบัติงานได้บางส่วน มีข้อผิดพลาดหลายประการ ต้องได้รับคำแนะนำหรือช่วยเหลือเป็นระยะ</p>
               </div>
               <div className="p-2.5 bg-red-50/80 border border-red-200 rounded-xl">
-                <span className="font-bold text-red-800 text-xs">1 à¸„à¸°à¹à¸™à¸™ : à¸›à¸£à¸±à¸šà¸›à¸£à¸¸à¸‡</span>
-                <p className="text-[10.5px] text-red-950 mt-1">à¹„à¸¡à¹ˆà¸ªà¸²à¸¡à¸²à¸£à¸–à¸›à¸à¸´à¸šà¸±à¸•à¸´à¸‡à¸²à¸™à¹„à¸”à¹‰à¸–à¸¹à¸à¸•à¹‰à¸­à¸‡ à¸«à¸£à¸·à¸­à¹„à¸¡à¹ˆà¸ªà¸²à¸¡à¸²à¸£à¸–à¹ƒà¸Šà¹‰ Canva à¹„à¸”à¹‰à¸”à¹‰à¸§à¸¢à¸•à¸™à¹€à¸­à¸‡ à¸•à¹‰à¸­à¸‡à¹„à¸”à¹‰à¸£à¸±à¸šà¸Šà¹ˆà¸§à¸¢à¹€à¸«à¸¥à¸·à¸­à¸­à¸¢à¹ˆà¸²à¸‡à¹ƒà¸à¸¥à¹‰à¸Šà¸´à¸”</p>
+                <span className="font-bold text-red-800 text-xs">1 คะแนน : ปรับปรุง</span>
+                <p className="text-[10.5px] text-red-950 mt-1">ไม่สามารถปฏิบัติงานได้ถูกต้อง หรือไม่สามารถใช้ Canva ได้ด้วยตนเอง ต้องได้รับช่วยเหลืออย่างใกล้ชิด</p>
               </div>
             </div>
           </div>
 
-          {/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
-              MODE 1: à¹à¸šà¸šà¸›à¸£à¸°à¹€à¸¡à¸´à¸™à¸£à¸²à¸¢à¸šà¸¸à¸„à¸„à¸¥ (INDIVIDUAL EVALUATION FORM)
-              â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */}
+          {/* ══════════════════════════════════════════════════════
+              MODE 1: แบบประเมินรายบุคคล (INDIVIDUAL EVALUATION FORM)
+              ══════════════════════════════════════════════════════ */}
           {skillMode === 'form' && currentStudent && (
             <div className="space-y-6">
               {/* Student Selector Card with Quick Navigation */}
@@ -913,12 +912,12 @@ export default function TeacherAssessments() {
                       </span>
                       {currentStudent.isEvaluated && (
                         <span className="text-[11px] bg-green-100 text-green-700 font-semibold px-2 py-0.5 rounded-full flex items-center gap-1">
-                          <CheckCircle2 size={12} /> à¸›à¸£à¸°à¹€à¸¡à¸´à¸™à¹à¸¥à¹‰à¸§
+                          <CheckCircle2 size={12} /> ประเมินแล้ว
                         </span>
                       )}
                     </div>
                     <p className="text-xs text-gray-500 mt-0.5">
-                      à¸¥à¸³à¸”à¸±à¸šà¸—à¸µà¹ˆ {currentStudent.orderNum} à¸ˆà¸²à¸ {skillsStudents.length || 38} à¸„à¸™ Â· à¸«à¹‰à¸­à¸‡ {currentStudent.className || 'à¸›à¸§à¸Š.1/1'}
+                      ลำดับที่ {currentStudent.orderNum} จาก {skillsStudents.length || 38} คน · ห้อง {currentStudent.className || 'ปวช.1/1'}
                     </p>
                   </div>
                 </div>
@@ -929,7 +928,7 @@ export default function TeacherAssessments() {
                     onClick={() => setSelectedStudentIndex(prev => Math.max(0, prev - 1))}
                     disabled={selectedStudentIndex === 0}
                     className="p-2 rounded-xl border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 disabled:opacity-40"
-                    title="à¸„à¸™à¸à¹ˆà¸­à¸™à¸«à¸™à¹‰à¸²"
+                    title="คนก่อนหน้า"
                   >
                     <ChevronLeft size={18} />
                   </button>
@@ -941,7 +940,7 @@ export default function TeacherAssessments() {
                   >
                     {skillsStudents.map((s, idx) => (
                       <option key={s.studentId} value={idx}>
-                        {s.orderNum}. {s.name} {s.isEvaluated ? 'âœ“' : ''}
+                        {s.orderNum}. {s.name} {s.isEvaluated ? '✓' : ''}
                       </option>
                     ))}
                   </select>
@@ -950,7 +949,7 @@ export default function TeacherAssessments() {
                     onClick={() => setSelectedStudentIndex(prev => Math.min(skillsStudents.length - 1, prev + 1))}
                     disabled={selectedStudentIndex === skillsStudents.length - 1}
                     className="p-2 rounded-xl border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 disabled:opacity-40"
-                    title="à¸„à¸™à¸–à¸±à¸”à¹„à¸›"
+                    title="คนถัดไป"
                   >
                     <ChevronRight size={18} />
                   </button>
@@ -960,58 +959,58 @@ export default function TeacherAssessments() {
               {/* Quick Fill & Live Score Badge Bar */}
               <div className="no-print card p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 sticky top-4 z-10 bg-white/95 backdrop-blur-md border border-slate-200 shadow-md">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-xs font-bold text-gray-500">âš¡ à¸à¸³à¸«à¸™à¸”à¸„à¸°à¹à¸™à¸™à¸”à¹ˆà¸§à¸™:</span>
+                  <span className="text-xs font-bold text-gray-500">⚡ กำหนดคะแนนด่วน:</span>
                   <button
                     type="button"
                     onClick={() => handleQuickFill(5)}
                     className="px-2.5 py-1.5 bg-green-50 text-green-700 hover:bg-green-100 rounded-lg text-xs font-semibold border border-green-200 transition-all"
                   >
-                    â­ à¹ƒà¸«à¹‰ 5 (à¸”à¸µà¹€à¸¢à¸µà¹ˆà¸¢à¸¡) à¸—à¸±à¹‰à¸‡à¸«à¸¡à¸”
+                    ⭐ ให้ 5 (ดีเยี่ยม) ทั้งหมด
                   </button>
                   <button
                     type="button"
                     onClick={() => handleQuickFill(4)}
                     className="px-2.5 py-1.5 bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-lg text-xs font-semibold border border-blue-200 transition-all"
                   >
-                    â­ à¹ƒà¸«à¹‰ 4 (à¸”à¸µà¸¡à¸²à¸) à¸—à¸±à¹‰à¸‡à¸«à¸¡à¸”
+                    ⭐ ให้ 4 (ดีมาก) ทั้งหมด
                   </button>
                   <button
                     type="button"
                     onClick={() => handleQuickFill(3)}
                     className="px-2.5 py-1.5 bg-yellow-50 text-yellow-700 hover:bg-yellow-100 rounded-lg text-xs font-semibold border border-yellow-200 transition-all"
                   >
-                    â­ à¹ƒà¸«à¹‰ 3 (à¸›à¸²à¸™à¸à¸¥à¸²à¸‡) à¸—à¸±à¹‰à¸‡à¸«à¸¡à¸”
+                    ⭐ ให้ 3 (ปานกลาง) ทั้งหมด
                   </button>
                   <button
                     type="button"
                     onClick={() => setCurrentScores({})}
                     className="px-2.5 py-1.5 bg-gray-50 text-gray-600 hover:bg-gray-100 rounded-lg text-xs font-semibold border border-gray-200 transition-all"
                   >
-                    à¸¥à¹‰à¸²à¸‡à¸„à¹ˆà¸²
+                    ล้างค่า
                   </button>
                 </div>
 
                 {/* Live Calculated Score */}
                 <div className="flex items-center gap-4">
                   <div className="text-right">
-                    <span className="text-[11px] text-gray-400 font-bold block">à¸„à¸°à¹à¸™à¸™à¸£à¸§à¸¡</span>
+                    <span className="text-[11px] text-gray-400 font-bold block">คะแนนรวม</span>
                     <span className="text-xl font-extrabold text-primary">
                       {currentTotal.total} <span className="text-xs text-gray-400 font-normal">/ 105</span>
                     </span>
                   </div>
                   <div className="text-right border-l pl-4 border-gray-200">
-                    <span className="text-[11px] text-gray-400 font-bold block">à¸£à¹‰à¸­à¸¢à¸¥à¸°</span>
+                    <span className="text-[11px] text-gray-400 font-bold block">ร้อยละ</span>
                     <span className="text-xl font-extrabold text-gray-800">
                       {currentTotal.percent}%
                     </span>
                   </div>
                   <div className="border-l pl-4 border-gray-200">
-                    <span className="text-[11px] text-gray-400 font-bold block">à¸£à¸°à¸”à¸±à¸šà¸„à¸¸à¸“à¸ à¸²à¸ž</span>
+                    <span className="text-[11px] text-gray-400 font-bold block">ระดับคุณภาพ</span>
                     <span className={`px-2.5 py-1 rounded-lg text-xs font-bold ${
-                      currentTotal.quality === 'à¸”à¸µà¹€à¸¢à¸µà¹ˆà¸¢à¸¡' ? 'bg-green-100 text-green-800' :
-                      currentTotal.quality === 'à¸”à¸µà¸¡à¸²à¸' ? 'bg-blue-100 text-blue-800' :
-                      currentTotal.quality === 'à¸›à¸²à¸™à¸à¸¥à¸²à¸‡' ? 'bg-yellow-100 text-yellow-800' :
-                      currentTotal.quality === 'à¸žà¸­à¹ƒà¸Šà¹‰' ? 'bg-amber-100 text-amber-800' : 'bg-red-100 text-red-800'
+                      currentTotal.quality === 'ดีเยี่ยม' ? 'bg-green-100 text-green-800' :
+                      currentTotal.quality === 'ดีมาก' ? 'bg-blue-100 text-blue-800' :
+                      currentTotal.quality === 'ปานกลาง' ? 'bg-yellow-100 text-yellow-800' :
+                      currentTotal.quality === 'พอใช้' ? 'bg-amber-100 text-amber-800' : 'bg-red-100 text-red-800'
                     }`}>
                       {currentTotal.quality}
                     </span>
@@ -1019,21 +1018,21 @@ export default function TeacherAssessments() {
                 </div>
               </div>
 
-              {/* â”€â”€â”€ Printable Individual Rubric Form â”€â”€â”€ */}
+              {/* ─── Printable Individual Rubric Form ─── */}
               <div className="printable-area bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-slate-200 space-y-6">
                 {/* Form Header */}
                 <div className="text-center space-y-1.5 pb-4 border-b border-gray-200">
                   <h2 className="text-base md:text-lg font-bold text-gray-900 leading-snug">
-                    à¹à¸šà¸šà¸›à¸£à¸°à¹€à¸¡à¸´à¸™à¸—à¸±à¸à¸©à¸°à¸à¸²à¸£à¸›à¸à¸´à¸šà¸±à¸•à¸´à¸‡à¸²à¸™ à¸£à¸²à¸¢à¸§à¸´à¸Šà¸²à¹‚à¸›à¸£à¹à¸à¸£à¸¡à¸™à¸³à¹€à¸ªà¸™à¸­<br />
-                    à¸ªà¸³à¸«à¸£à¸±à¸šà¸™à¸±à¸à¹€à¸£à¸µà¸¢à¸™à¸£à¸°à¸”à¸±à¸šà¸›à¸£à¸°à¸à¸²à¸¨à¸™à¸µà¸¢à¸šà¸±à¸•à¸£à¸§à¸´à¸Šà¸²à¸Šà¸µà¸žà¸Šà¸±à¹‰à¸™à¸›à¸µà¸—à¸µà¹ˆ 1
+                    แบบประเมินทักษะการปฏิบัติงาน รายวิชาโปรแกรมนำเสนอ<br />
+                    สำหรับนักเรียนระดับประกาศนียบัตรวิชาชีพชั้นปีที่ 1
                   </h2>
                   <p className="text-xs text-gray-600">
-                    <strong>à¸à¸²à¸£à¸ˆà¸±à¸”à¸à¸²à¸£à¹€à¸£à¸µà¸¢à¸™à¸£à¸¹à¹‰à¹‚à¸”à¸¢à¹ƒà¸Šà¹‰à¸£à¸¹à¸›à¹à¸šà¸š Challenge-Based Learning (CBL)</strong> à¹€à¸žà¸·à¹ˆà¸­à¸ªà¹ˆà¸‡à¹€à¸ªà¸£à¸´à¸¡à¸—à¸±à¸à¸©à¸°à¸à¸²à¸£à¸›à¸à¸´à¸šà¸±à¸•à¸´à¸‡à¸²à¸™
+                    <strong>การจัดการเรียนรู้โดยใช้รูปแบบ Challenge-Based Learning (CBL)</strong> เพื่อส่งเสริมทักษะการปฏิบัติงาน
                   </p>
                   <div className="pt-2 text-xs flex justify-between items-center text-gray-700 bg-slate-50 p-3 rounded-xl border border-slate-200">
-                    <div><strong>à¸œà¸¹à¹‰à¸£à¸±à¸šà¸à¸²à¸£à¸›à¸£à¸°à¹€à¸¡à¸´à¸™:</strong> {currentStudent.name} (à¸£à¸«à¸±à¸ª {currentStudent.studentCode})</div>
-                    <div><strong>à¸¥à¸³à¸”à¸±à¸šà¸—à¸µà¹ˆ:</strong> {currentStudent.orderNum}</div>
-                    <div><strong>à¸£à¸­à¸šà¸à¸²à¸£à¸›à¸£à¸°à¹€à¸¡à¸´à¸™:</strong> {assessmentType === 'pre' ? 'à¸à¹ˆà¸­à¸™à¸ˆà¸±à¸”à¸à¸²à¸£à¹€à¸£à¸µà¸¢à¸™à¸£à¸¹à¹‰ (Pre-test)' : (assessmentType === 'post' ? 'à¸«à¸¥à¸±à¸‡à¸ˆà¸±à¸”à¸à¸²à¸£à¹€à¸£à¸µà¸¢à¸™à¸£à¸¹à¹‰ (Post-test)' : 'à¸•à¸²à¸¡à¸à¸´à¸ˆà¸à¸£à¸£à¸¡ Challenge')}</div>
+                    <div><strong>ผู้รับการประเมิน:</strong> {currentStudent.name} (รหัส {currentStudent.studentCode})</div>
+                    <div><strong>ลำดับที่:</strong> {currentStudent.orderNum}</div>
+                    <div><strong>รอบการประเมิน:</strong> {assessmentType === 'pre' ? 'ก่อนจัดการเรียนรู้ (Pre-test)' : (assessmentType === 'post' ? 'หลังจัดการเรียนรู้ (Post-test)' : 'ตามกิจกรรม Challenge')}</div>
                   </div>
                 </div>
 
@@ -1042,19 +1041,19 @@ export default function TeacherAssessments() {
                   <div key={category.id} className="space-y-2">
                     <div className="bg-slate-100 px-4 py-2 rounded-xl text-xs font-bold text-gray-800 flex items-center justify-between">
                       <span>{category.id}. {category.name}</span>
-                      <span className="text-[11px] font-normal text-gray-500">({category.items.length} à¸‚à¹‰à¸­)</span>
+                      <span className="text-[11px] font-normal text-gray-500">({category.items.length} ข้อ)</span>
                     </div>
 
                     <div className="border border-gray-200 rounded-xl overflow-hidden">
                       <table className="w-full text-xs text-left border-collapse">
                         <thead>
                           <tr className="bg-gray-50 text-gray-700 text-center font-bold border-b border-gray-200">
-                            <th className="py-2 px-3 text-left">à¸£à¸²à¸¢à¸à¸²à¸£à¸›à¸£à¸°à¹€à¸¡à¸´à¸™</th>
-                            <th className="py-2 px-2 w-12 bg-green-50/50">5<br/><span className="text-[10px] font-normal text-gray-400">à¸”à¸µà¹€à¸¢à¸µà¹ˆà¸¢à¸¡</span></th>
-                            <th className="py-2 px-2 w-12 bg-blue-50/50">4<br/><span className="text-[10px] font-normal text-gray-400">à¸”à¸µà¸¡à¸²à¸</span></th>
-                            <th className="py-2 px-2 w-12 bg-yellow-50/50">3<br/><span className="text-[10px] font-normal text-gray-400">à¸›à¸²à¸™à¸à¸¥à¸²à¸‡</span></th>
-                            <th className="py-2 px-2 w-12 bg-amber-50/50">2<br/><span className="text-[10px] font-normal text-gray-400">à¸žà¸­à¹ƒà¸Šà¹‰</span></th>
-                            <th className="py-2 px-2 w-12 bg-red-50/50">1<br/><span className="text-[10px] font-normal text-gray-400">à¸›à¸£à¸±à¸šà¸›à¸£à¸¸à¸‡</span></th>
+                            <th className="py-2 px-3 text-left">รายการประเมิน</th>
+                            <th className="py-2 px-2 w-12 bg-green-50/50">5<br/><span className="text-[10px] font-normal text-gray-400">ดีเยี่ยม</span></th>
+                            <th className="py-2 px-2 w-12 bg-blue-50/50">4<br/><span className="text-[10px] font-normal text-gray-400">ดีมาก</span></th>
+                            <th className="py-2 px-2 w-12 bg-yellow-50/50">3<br/><span className="text-[10px] font-normal text-gray-400">ปานกลาง</span></th>
+                            <th className="py-2 px-2 w-12 bg-amber-50/50">2<br/><span className="text-[10px] font-normal text-gray-400">พอใช้</span></th>
+                            <th className="py-2 px-2 w-12 bg-red-50/50">1<br/><span className="text-[10px] font-normal text-gray-400">ปรับปรุง</span></th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-gray-150">
@@ -1082,7 +1081,7 @@ export default function TeacherAssessments() {
                                         onChange={() => handleScoreChange(item.id, s)}
                                         className="w-4 h-4 accent-primary cursor-pointer"
                                       />
-                                      <span className="hidden print:inline font-bold ml-1">{val === s ? 'âœ“' : ''}</span>
+                                      <span className="hidden print:inline font-bold ml-1">{val === s ? '✓' : ''}</span>
                                     </div>
                                   </td>
                                 ))}
@@ -1098,26 +1097,26 @@ export default function TeacherAssessments() {
                 {/* Total Summary Footer Box */}
                 <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl flex flex-col md:flex-row justify-between items-center gap-4 text-xs">
                   <div className="space-y-1">
-                    <span className="font-bold text-gray-700">à¹€à¸à¸“à¸‘à¹Œà¸à¸²à¸£à¹à¸›à¸¥à¸œà¸¥à¸„à¸°à¹à¸™à¸™à¸£à¸§à¸¡ (à¹€à¸•à¹‡à¸¡ 105 à¸„à¸°à¹à¸™à¸™):</span>
+                    <span className="font-bold text-gray-700">เกณฑ์การแปลผลคะแนนรวม (เต็ม 105 คะแนน):</span>
                     <p className="text-gray-500 text-[11px]">
-                      à¸£à¹‰à¸­à¸¢à¸¥à¸° 80 à¸‚à¸¶à¹‰à¸™à¹„à¸› = à¸”à¸µà¹€à¸¢à¸µà¹ˆà¸¢à¸¡ | 70-79 = à¸”à¸µà¸¡à¸²à¸ | 60-69 = à¸›à¸²à¸™à¸à¸¥à¸²à¸‡ | 50-59 = à¸žà¸­à¹ƒà¸Šà¹‰ | à¸•à¹ˆà¸³à¸à¸§à¹ˆà¸² 50 = à¸›à¸£à¸±à¸šà¸›à¸£à¸¸à¸‡
+                      ร้อยละ 80 ขึ้นไป = ดีเยี่ยม | 70-79 = ดีมาก | 60-69 = ปานกลาง | 50-59 = พอใช้ | ต่ำกว่า 50 = ปรับปรุง
                     </p>
                   </div>
                   <div className="flex items-center gap-4 bg-white p-3 rounded-xl border border-gray-200 shadow-2xs">
-                    <div>à¸„à¸°à¹à¸™à¸™à¸£à¸§à¸¡: <strong className="text-primary text-sm">{currentTotal.total}</strong> / 105</div>
-                    <div>à¸£à¹‰à¸­à¸¢à¸¥à¸°: <strong className="text-gray-900 text-sm">{currentTotal.percent}%</strong></div>
-                    <div>à¸£à¸°à¸”à¸±à¸š: <strong className="text-green-700 text-sm">{currentTotal.quality}</strong></div>
+                    <div>คะแนนรวม: <strong className="text-primary text-sm">{currentTotal.total}</strong> / 105</div>
+                    <div>ร้อยละ: <strong className="text-gray-900 text-sm">{currentTotal.percent}%</strong></div>
+                    <div>ระดับ: <strong className="text-green-700 text-sm">{currentTotal.quality}</strong></div>
                   </div>
                 </div>
 
                 {/* Comments & Signature */}
                 <div className="space-y-3 pt-2">
-                  <label className="block text-xs font-bold text-gray-700">à¸„à¸§à¸²à¸¡à¸„à¸´à¸”à¹€à¸«à¹‡à¸™à¹à¸¥à¸°à¸‚à¹‰à¸­à¹€à¸ªà¸™à¸­à¹à¸™à¸°à¸­à¸·à¹ˆà¸™à¹†:</label>
+                  <label className="block text-xs font-bold text-gray-700">ความคิดเห็นและข้อเสนอแนะอื่นๆ:</label>
                   <textarea
                     rows={3}
                     value={currentComments}
                     onChange={(e) => setCurrentComments(e.target.value)}
-                    placeholder="à¸£à¸°à¸šà¸¸à¸‚à¹‰à¸­à¹€à¸ªà¸™à¸­à¹à¸™à¸°à¹€à¸žà¸´à¹ˆà¸¡à¹€à¸•à¸´à¸¡à¹€à¸à¸µà¹ˆà¸¢à¸§à¸à¸±à¸šà¸à¸²à¸£à¸›à¸à¸´à¸šà¸±à¸•à¸´à¸‡à¸²à¸™ à¸«à¸£à¸·à¸­à¸ˆà¸¸à¸”à¸—à¸µà¹ˆà¸™à¸±à¸à¹€à¸£à¸µà¸¢à¸™à¸—à¸³à¹„à¸”à¹‰à¸”à¸µà¹à¸¥à¸°à¸„à¸§à¸£à¸žà¸±à¸’à¸™à¸²..."
+                    placeholder="ระบุข้อเสนอแนะเพิ่มเติมเกี่ยวกับการปฏิบัติงาน หรือจุดที่นักเรียนทำได้ดีและควรพัฒนา..."
                     className="w-full p-3 bg-slate-50 border border-gray-200 rounded-xl text-xs focus:outline-none focus:border-primary resize-none"
                   />
                 </div>
@@ -1127,7 +1126,7 @@ export default function TeacherAssessments() {
                 {/* Save Buttons (No-print) */}
                 <div className="no-print pt-4 border-t flex flex-wrap items-center justify-between gap-3">
                   <div className="text-xs text-gray-400">
-                    à¸›à¸£à¸°à¹€à¸¡à¸´à¸™à¹à¸¥à¹‰à¸§ {skillsStudents.filter(s => s.isEvaluated).length} à¸ˆà¸²à¸ {skillsStudents.length || 38} à¸„à¸™
+                    ประเมินแล้ว {skillsStudents.filter(s => s.isEvaluated).length} จาก {skillsStudents.length || 38} คน
                   </div>
                   <div className="flex items-center gap-2">
                     <button
@@ -1135,14 +1134,14 @@ export default function TeacherAssessments() {
                       disabled={savingSkill}
                       className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-gray-800 rounded-xl text-xs font-bold transition-all"
                     >
-                      {savingSkill ? 'à¸à¸³à¸¥à¸±à¸‡à¸šà¸±à¸™à¸—à¸¶à¸...' : 'à¸šà¸±à¸™à¸—à¸¶à¸à¸„à¸™à¸™à¸µà¹‰'}
+                      {savingSkill ? 'กำลังบันทึก...' : 'บันทึกคนนี้'}
                     </button>
                     <button
                       onClick={() => handleSaveSkill(true)}
                       disabled={savingSkill}
                       className="btn-primary py-2.5 px-5 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-md"
                     >
-                      <Save size={15} /> {savingSkill ? 'à¸à¸³à¸¥à¸±à¸‡à¸šà¸±à¸™à¸—à¸¶à¸...' : 'à¸šà¸±à¸™à¸—à¸¶à¸à¹à¸¥à¸°à¹„à¸›à¸„à¸™à¸–à¸±à¸”à¹„à¸› â–¶'}
+                      <Save size={15} /> {savingSkill ? 'กำลังบันทึก...' : 'บันทึกและไปคนถัดไป ▶'}
                     </button>
                   </div>
                 </div>
@@ -1150,34 +1149,34 @@ export default function TeacherAssessments() {
             </div>
           )}
 
-          {/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
-              MODE 2: à¸•à¸²à¸£à¸²à¸‡à¸ªà¸£à¸¸à¸›à¸„à¸°à¹à¸™à¸™à¸—à¸±à¹‰à¸‡à¸Šà¸±à¹‰à¸™à¹€à¸£à¸µà¸¢à¸™ (CLASS SUMMARY TABLE)
-              â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */}
+          {/* ══════════════════════════════════════════════════════
+              MODE 2: ตารางสรุปคะแนนทั้งชั้นเรียน (CLASS SUMMARY TABLE)
+              ══════════════════════════════════════════════════════ */}
           {skillMode === 'table' && (
             <div className="space-y-6">
               {/* Summary Overview Cards */}
               {skillsSummary && (
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4 no-print">
                   <div className="card p-4 border-l-4 border-primary">
-                    <p className="text-[11px] text-gray-400 font-bold uppercase">à¸›à¸£à¸°à¹€à¸¡à¸´à¸™à¹à¸¥à¹‰à¸§</p>
+                    <p className="text-[11px] text-gray-400 font-bold uppercase">ประเมินแล้ว</p>
                     <h3 className="text-2xl font-bold text-gray-800">
-                      {skillsSummary.evaluatedCount} <span className="text-xs font-normal text-gray-500">/ {skillsSummary.totalStudents || skillsStudents.length || 38} à¸„à¸™</span>
+                      {skillsSummary.evaluatedCount} <span className="text-xs font-normal text-gray-500">/ {skillsSummary.totalStudents || skillsStudents.length || 38} คน</span>
                     </h3>
                   </div>
                   <div className="card p-4 border-l-4 border-blue-500">
-                    <p className="text-[11px] text-blue-600 font-bold uppercase">à¸„à¸°à¹à¸™à¸™à¹€à¸‰à¸¥à¸µà¹ˆà¸¢à¸—à¸±à¹‰à¸‡à¸«à¹‰à¸­à¸‡ (XÌ„)</p>
+                    <p className="text-[11px] text-blue-600 font-bold uppercase">คะแนนเฉลี่ยทั้งห้อง (X̄)</p>
                     <h3 className="text-2xl font-bold text-blue-600">
                       {skillsSummary.avgScore} <span className="text-xs font-normal text-gray-500">/ 105</span>
                     </h3>
                   </div>
                   <div className="card p-4 border-l-4 border-green-500">
-                    <p className="text-[11px] text-green-600 font-bold uppercase">à¸£à¹‰à¸­à¸¢à¸¥à¸°à¹€à¸‰à¸¥à¸µà¹ˆà¸¢</p>
+                    <p className="text-[11px] text-green-600 font-bold uppercase">ร้อยละเฉลี่ย</p>
                     <h3 className="text-2xl font-bold text-green-600">
                       {skillsSummary.avgPercent}%
                     </h3>
                   </div>
                   <div className="card p-4 border-l-4 border-purple-500">
-                    <p className="text-[11px] text-purple-600 font-bold uppercase">à¸£à¸°à¸”à¸±à¸šà¸„à¸¸à¸“à¸ à¸²à¸žà¸£à¸§à¸¡</p>
+                    <p className="text-[11px] text-purple-600 font-bold uppercase">ระดับคุณภาพรวม</p>
                     <h3 className="text-xl font-bold text-purple-700">
                       {skillsSummary.overallQuality}
                     </h3>
@@ -1189,10 +1188,10 @@ export default function TeacherAssessments() {
               <div className="printable-area bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-slate-200">
                 <div className="text-center space-y-1 pb-4 border-b border-gray-200">
                   <h2 className="text-base md:text-lg font-bold text-gray-900">
-                    à¸•à¸²à¸£à¸²à¸‡à¸ªà¸£à¸¸à¸›à¸œà¸¥à¸à¸²à¸£à¸›à¸£à¸°à¹€à¸¡à¸´à¸™à¸—à¸±à¸à¸©à¸°à¸à¸²à¸£à¸›à¸à¸´à¸šà¸±à¸•à¸´à¸‡à¸²à¸™ (à¸£à¸²à¸¢à¸§à¸´à¸Šà¸²à¹‚à¸›à¸£à¹à¸à¸£à¸¡à¸™à¸³à¹€à¸ªà¸™à¸­ à¸›à¸§à¸Š.1)
+                    ตารางสรุปผลการประเมินทักษะการปฏิบัติงาน (รายวิชาโปรแกรมนำเสนอ ปวช.1)
                   </h2>
                   <p className="text-xs text-gray-600">
-                    à¸£à¸­à¸šà¸à¸²à¸£à¸›à¸£à¸°à¹€à¸¡à¸´à¸™: <strong>{assessmentType === 'pre' ? 'à¸à¹ˆà¸­à¸™à¸ˆà¸±à¸”à¸à¸²à¸£à¹€à¸£à¸µà¸¢à¸™à¸£à¸¹à¹‰ (Pre-test)' : (assessmentType === 'post' ? 'à¸«à¸¥à¸±à¸‡à¸ˆà¸±à¸”à¸à¸²à¸£à¹€à¸£à¸µà¸¢à¸™à¸£à¸¹à¹‰ (Post-test)' : 'à¸•à¸²à¸¡à¸à¸´à¸ˆà¸à¸£à¸£à¸¡ Challenge')}</strong> Â· à¸™à¸±à¸à¹€à¸£à¸µà¸¢à¸™ {skillsSummary?.totalStudents || skillsStudents.length || 38} à¸„à¸™
+                    รอบการประเมิน: <strong>{assessmentType === 'pre' ? 'ก่อนจัดการเรียนรู้ (Pre-test)' : (assessmentType === 'post' ? 'หลังจัดการเรียนรู้ (Post-test)' : 'ตามกิจกรรม Challenge')}</strong> · นักเรียน {skillsSummary?.totalStudents || skillsStudents.length || 38} คน
                   </p>
                 </div>
 
@@ -1202,36 +1201,36 @@ export default function TeacherAssessments() {
                     <Search size={14} className="absolute left-3 top-2.5 text-gray-400" />
                     <input
                       type="text"
-                      placeholder="à¸„à¹‰à¸™à¸«à¸²à¸£à¸«à¸±à¸ª à¸«à¸£à¸·à¸­ à¸Šà¸·à¹ˆà¸­à¸™à¸±à¸à¹€à¸£à¸µà¸¢à¸™..."
+                      placeholder="ค้นหารหัส หรือ ชื่อนักเรียน..."
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       className="w-full pl-9 pr-3 py-1.5 bg-slate-50 border border-gray-200 rounded-xl text-xs focus:outline-none focus:border-primary"
                     />
                   </div>
-                  <span className="text-xs text-gray-400">à¹à¸ªà¸”à¸‡ {filteredSkills.length} à¸„à¸™</span>
+                  <span className="text-xs text-gray-400">แสดง {filteredSkills.length} คน</span>
                 </div>
 
                 <div className="overflow-x-auto mt-4">
                   <table className="w-full text-xs text-left border-collapse border border-gray-300">
                     <thead>
                       <tr className="bg-gray-100 text-gray-800 text-center font-bold">
-                        <th className="border border-gray-300 py-2.5 px-2 w-12">à¸¥à¸³à¸”à¸±à¸š</th>
-                        <th className="border border-gray-300 py-2.5 px-3 text-left w-28">à¸£à¸«à¸±à¸ªà¸™à¸±à¸à¹€à¸£à¸µà¸¢à¸™</th>
-                        <th className="border border-gray-300 py-2.5 px-4 text-left">à¸£à¸²à¸¢à¸Šà¸·à¹ˆà¸­</th>
-                        <th className="border border-gray-300 py-2.5 px-2 w-20">à¸”à¹‰à¸²à¸™à¸—à¸µà¹ˆ 1<br/><span className="text-[10px] font-normal text-gray-500">(20)</span></th>
-                        <th className="border border-gray-300 py-2.5 px-2 w-20">à¸”à¹‰à¸²à¸™à¸—à¸µà¹ˆ 2<br/><span className="text-[10px] font-normal text-gray-500">(25)</span></th>
-                        <th className="border border-gray-300 py-2.5 px-2 w-20">à¸”à¹‰à¸²à¸™à¸—à¸µà¹ˆ 3<br/><span className="text-[10px] font-normal text-gray-500">(30)</span></th>
-                        <th className="border border-gray-300 py-2.5 px-2 w-20">à¸”à¹‰à¸²à¸™à¸—à¸µà¹ˆ 4<br/><span className="text-[10px] font-normal text-gray-500">(30)</span></th>
-                        <th className="border border-gray-300 py-2.5 px-2 w-24 bg-primary/10 text-primary">à¸„à¸°à¹à¸™à¸™à¸£à¸§à¸¡<br/><span className="text-[10px] font-normal">(105)</span></th>
-                        <th className="border border-gray-300 py-2.5 px-2 w-16">à¸£à¹‰à¸­à¸¢à¸¥à¸°</th>
-                        <th className="border border-gray-300 py-2.5 px-2 w-24">à¸£à¸°à¸”à¸±à¸šà¸„à¸¸à¸“à¸ à¸²à¸ž</th>
-                        <th className="border border-gray-300 py-2.5 px-3 no-print w-24">à¸ˆà¸±à¸”à¸à¸²à¸£</th>
+                        <th className="border border-gray-300 py-2.5 px-2 w-12">ลำดับ</th>
+                        <th className="border border-gray-300 py-2.5 px-3 text-left w-28">รหัสนักเรียน</th>
+                        <th className="border border-gray-300 py-2.5 px-4 text-left">รายชื่อ</th>
+                        <th className="border border-gray-300 py-2.5 px-2 w-20">ด้านที่ 1<br/><span className="text-[10px] font-normal text-gray-500">(20)</span></th>
+                        <th className="border border-gray-300 py-2.5 px-2 w-20">ด้านที่ 2<br/><span className="text-[10px] font-normal text-gray-500">(25)</span></th>
+                        <th className="border border-gray-300 py-2.5 px-2 w-20">ด้านที่ 3<br/><span className="text-[10px] font-normal text-gray-500">(30)</span></th>
+                        <th className="border border-gray-300 py-2.5 px-2 w-20">ด้านที่ 4<br/><span className="text-[10px] font-normal text-gray-500">(30)</span></th>
+                        <th className="border border-gray-300 py-2.5 px-2 w-24 bg-primary/10 text-primary">คะแนนรวม<br/><span className="text-[10px] font-normal">(105)</span></th>
+                        <th className="border border-gray-300 py-2.5 px-2 w-16">ร้อยละ</th>
+                        <th className="border border-gray-300 py-2.5 px-2 w-24">ระดับคุณภาพ</th>
+                        <th className="border border-gray-300 py-2.5 px-3 no-print w-24">จัดการ</th>
                       </tr>
                     </thead>
                     <tbody>
                       {filteredSkills.map((s, idx) => {
                         const scores = s.scores || {};
-                        // à¸„à¸³à¸™à¸§à¸“à¸£à¸²à¸¢à¸”à¹‰à¸²à¸™
+                        // คำนวณรายด้าน
                         const cat1 = ['1.1','1.2','1.3','1.4'].reduce((a, c) => a + (Number(scores[c]) || 0), 0);
                         const cat2 = ['2.1','2.2','2.3','2.4','2.5'].reduce((a, c) => a + (Number(scores[c]) || 0), 0);
                         const cat3 = ['3.1','3.2','3.3','3.4','3.5','3.6'].reduce((a, c) => a + (Number(scores[c]) || 0), 0);
@@ -1255,15 +1254,15 @@ export default function TeacherAssessments() {
                             <td className="border border-gray-300 py-2 px-2 text-center">
                               {s.isEvaluated ? (
                                 <span className={`px-2 py-0.5 rounded text-[11px] font-bold ${
-                                  s.qualityLevel === 'à¸”à¸µà¹€à¸¢à¸µà¹ˆà¸¢à¸¡' ? 'text-green-700 bg-green-50' :
-                                  s.qualityLevel === 'à¸”à¸µà¸¡à¸²à¸' ? 'text-blue-700 bg-blue-50' :
-                                  s.qualityLevel === 'à¸›à¸²à¸™à¸à¸¥à¸²à¸‡' ? 'text-yellow-700 bg-yellow-50' :
-                                  s.qualityLevel === 'à¸žà¸­à¹ƒà¸Šà¹‰' ? 'text-amber-700 bg-amber-50' : 'text-red-700 bg-red-50'
+                                  s.qualityLevel === 'ดีเยี่ยม' ? 'text-green-700 bg-green-50' :
+                                  s.qualityLevel === 'ดีมาก' ? 'text-blue-700 bg-blue-50' :
+                                  s.qualityLevel === 'ปานกลาง' ? 'text-yellow-700 bg-yellow-50' :
+                                  s.qualityLevel === 'พอใช้' ? 'text-amber-700 bg-amber-50' : 'text-red-700 bg-red-50'
                                 }`}>
                                   {s.qualityLevel}
                                 </span>
                               ) : (
-                                <span className="text-gray-400 text-[11px]">à¸¢à¸±à¸‡à¹„à¸¡à¹ˆà¸›à¸£à¸°à¹€à¸¡à¸´à¸™</span>
+                                <span className="text-gray-400 text-[11px]">ยังไม่ประเมิน</span>
                               )}
                             </td>
                             <td className="border border-gray-300 py-2 px-3 no-print text-center">
@@ -1274,7 +1273,7 @@ export default function TeacherAssessments() {
                                 }}
                                 className="px-2.5 py-1 bg-primary/10 text-primary hover:bg-primary/20 rounded-lg text-xs font-semibold"
                               >
-                                {s.isEvaluated ? 'à¹à¸à¹‰à¹„à¸‚' : 'à¸›à¸£à¸°à¹€à¸¡à¸´à¸™'}
+                                {s.isEvaluated ? 'แก้ไข' : 'ประเมิน'}
                               </button>
                             </td>
                           </tr>
@@ -1291,9 +1290,9 @@ export default function TeacherAssessments() {
         </div>
       )}
 
-      {/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
-          TAB 3: à¸œà¸¥à¹à¸šà¸šà¸—à¸”à¸ªà¸­à¸šà¸à¹ˆà¸­à¸™à¹€à¸£à¸µà¸¢à¸™à¹à¸¥à¸°à¸«à¸¥à¸±à¸‡à¹€à¸£à¸µà¸¢à¸™ (Pre-test / Post-test)
-          â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */}
+      {/* ═══════════════════════════════════════════════════════════════════════════
+          TAB 3: ผลแบบทดสอบก่อนเรียนและหลังเรียน (Pre-test / Post-test)
+          ═══════════════════════════════════════════════════════════════════════════ */}
       {activeTab === 'quizzes' && (
         <div className="space-y-6 animate-fade-in">
           {/* Header & Stats Cards */}
@@ -1301,10 +1300,10 @@ export default function TeacherAssessments() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h2 className="text-xl font-bold text-gray-900">
-                  à¸œà¸¥à¸à¸²à¸£à¸›à¸£à¸°à¹€à¸¡à¸´à¸™à¹à¸šà¸šà¸—à¸”à¸ªà¸­à¸šà¸à¹ˆà¸­à¸™à¹€à¸£à¸µà¸¢à¸™à¹à¸¥à¸°à¸«à¸¥à¸±à¸‡à¹€à¸£à¸µà¸¢à¸™ (Pre-test & Post-test)
+                  ผลการประเมินแบบทดสอบก่อนเรียนและหลังเรียน (Pre-test & Post-test)
                 </h2>
                 <p className="text-xs text-gray-500 mt-1">
-                  à¸§à¸´à¸Šà¸²à¹‚à¸›à¸£à¹à¸à¸£à¸¡à¸™à¸³à¹€à¸ªà¸™à¸­ (Microsoft PowerPoint) Â· 10 à¸‚à¹‰à¸­ 4 à¸•à¸±à¸§à¹€à¸¥à¸·à¸­à¸ Â· à¸™à¸±à¸à¹€à¸£à¸µà¸¢à¸™ {quizClassSummary?.stats?.totalStudents ?? 38} à¸„à¸™
+                  วิชาโปรแกรมนำเสนอ (Microsoft PowerPoint) · 10 ข้อ 4 ตัวเลือก · นักเรียน {quizClassSummary?.stats?.totalStudents ?? 38} คน
                 </p>
               </div>
 
@@ -1313,13 +1312,13 @@ export default function TeacherAssessments() {
                   onClick={loadQuizClassResults}
                   className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition"
                 >
-                  <RefreshCw size={14} className={loadingQuiz ? 'animate-spin' : ''}/> à¸£à¸µà¹€à¸Ÿà¸£à¸Š
+                  <RefreshCw size={14} className={loadingQuiz ? 'animate-spin' : ''}/> รีเฟรช
                 </button>
                 <button
                   onClick={() => window.print()}
                   className="px-3.5 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm transition"
                 >
-                  <Printer size={14}/> à¸žà¸´à¸¡à¸žà¹Œà¸£à¸²à¸¢à¸‡à¸²à¸™
+                  <Printer size={14}/> พิมพ์รายงาน
                 </button>
               </div>
             </div>
@@ -1327,32 +1326,32 @@ export default function TeacherAssessments() {
             {/* 3 Metric Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
               <div className="p-4 bg-amber-50/70 border border-amber-200 rounded-2xl text-center space-y-1">
-                <span className="text-xs font-bold text-amber-800">à¸„à¸°à¹à¸™à¸™à¹€à¸‰à¸¥à¸µà¹ˆà¸¢à¸à¹ˆà¸­à¸™à¹€à¸£à¸µà¸¢à¸™ (Pre-test)</span>
+                <span className="text-xs font-bold text-amber-800">คะแนนเฉลี่ยก่อนเรียน (Pre-test)</span>
                 <p className="text-3xl font-black text-amber-600">
                   {quizClassSummary?.stats?.avgPre ?? '0.00'} <span className="text-sm font-normal text-gray-400">/ 10</span>
                 </p>
                 <p className="text-[11px] text-amber-700">
-                  à¸—à¸³à¹à¸¥à¹‰à¸§ {quizClassSummary?.stats?.totalPre ?? 0} à¸ˆà¸²à¸ {quizClassSummary?.stats?.totalStudents ?? 38} à¸„à¸™
+                  ทำแล้ว {quizClassSummary?.stats?.totalPre ?? 0} จาก {quizClassSummary?.stats?.totalStudents ?? 38} คน
                 </p>
               </div>
 
               <div className="p-4 bg-emerald-50/70 border border-emerald-200 rounded-2xl text-center space-y-1">
-                <span className="text-xs font-bold text-emerald-800">à¸„à¸°à¹à¸™à¸™à¹€à¸‰à¸¥à¸µà¹ˆà¸¢à¸«à¸¥à¸±à¸‡à¹€à¸£à¸µà¸¢à¸™ (Post-test)</span>
+                <span className="text-xs font-bold text-emerald-800">คะแนนเฉลี่ยหลังเรียน (Post-test)</span>
                 <p className="text-3xl font-black text-emerald-600">
                   {quizClassSummary?.stats?.avgPost ?? '0.00'} <span className="text-sm font-normal text-gray-400">/ 10</span>
                 </p>
                 <p className="text-[11px] text-emerald-700">
-                  à¸—à¸³à¹à¸¥à¹‰à¸§ {quizClassSummary?.stats?.totalPost ?? 0} à¸ˆà¸²à¸ {quizClassSummary?.stats?.totalStudents ?? 38} à¸„à¸™
+                  ทำแล้ว {quizClassSummary?.stats?.totalPost ?? 0} จาก {quizClassSummary?.stats?.totalStudents ?? 38} คน
                 </p>
               </div>
 
               <div className="p-4 bg-primary/5 border border-primary/20 rounded-2xl text-center space-y-1">
-                <span className="text-xs font-bold text-primary">à¸žà¸±à¸’à¸™à¸²à¸à¸²à¸£à¹€à¸‰à¸¥à¸µà¹ˆà¸¢ (Mean Gain)</span>
+                <span className="text-xs font-bold text-primary">พัฒนาการเฉลี่ย (Mean Gain)</span>
                 <p className="text-3xl font-black text-primary">
                   {Number(quizClassSummary?.stats?.avgGain || 0) >= 0 ? `+${quizClassSummary?.stats?.avgGain || '0.00'}` : quizClassSummary?.stats?.avgGain || '0.00'}
                 </p>
                 <p className="text-[11px] text-gray-500">
-                  à¸„à¸´à¸”à¹€à¸›à¹‡à¸™à¸žà¸±à¸’à¸™à¸²à¸à¸²à¸£à¸—à¸²à¸‡à¸à¸²à¸£à¹€à¸£à¸µà¸¢à¸™à¸£à¸¹à¹‰
+                  คิดเป็นพัฒนาการทางการเรียนรู้
                 </p>
               </div>
             </div>
@@ -1430,29 +1429,16 @@ export default function TeacherAssessments() {
                             <span className="text-[11px] text-gray-400">ยังไม่ทำ</span>
                           )}
                         </td>
-                        {/* ─── ปุ่มจัดการ (ครูแก้ไขคะแนน) ─── */}
                         <td className="p-3.5 text-center no-print">
-                          <div className="flex items-center justify-center gap-1 flex-wrap">
-                            <button
-                              onClick={() => handleOpenEditQuiz(s, 'pre')}
-                              title="แก้ไขคะแนนก่อนเรียน"
-                              className="flex items-center gap-1 px-2 py-1 bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200 rounded-lg text-[10px] font-semibold transition-all"
-                            >
+                          <div className="flex items-center justify-center gap-1">
+                            <button onClick={() => handleOpenEditQuiz(s, 'pre')} title="แก้ไขคะแนนก่อนเรียน" className="flex items-center gap-1 px-2 py-1 bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200 rounded-lg text-[10px] font-semibold">
                               <Pencil size={10} /> Pre
                             </button>
-                            <button
-                              onClick={() => handleOpenEditQuiz(s, 'post')}
-                              title="แก้ไขคะแนนหลังเรียน"
-                              className="flex items-center gap-1 px-2 py-1 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 rounded-lg text-[10px] font-semibold transition-all"
-                            >
+                            <button onClick={() => handleOpenEditQuiz(s, 'post')} title="แก้ไขคะแนนหลังเรียน" className="flex items-center gap-1 px-2 py-1 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 rounded-lg text-[10px] font-semibold">
                               <Pencil size={10} /> Post
                             </button>
                             {s.preScore !== null && (
-                              <button
-                                onClick={() => handleDeleteQuizScore(s.id, s.name, 'pre')}
-                                title="ลบคะแนนก่อนเรียน (ให้ทำใหม่ได้)"
-                                className="p-1 text-gray-400 hover:text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-200 rounded-lg transition-all"
-                              >
+                              <button onClick={() => handleDeleteQuizScore(s.id, s.name, 'pre')} title="ลบคะแนนก่อนเรียน" className="p-1 text-gray-400 hover:text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-200 rounded-lg">
                                 <Trash2 size={11} />
                               </button>
                             )}
